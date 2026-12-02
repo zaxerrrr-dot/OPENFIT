@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "export.schema.json",
+  "type": "object",
+  "required": [
+    "format",
+    "exportedAt",
+    "diary",
+    "custom",
+    "recipes",
+    "targets",
+    "readings",
+    "settings"
+  ],
+  "properties": {
+    "format": {
+      "const": "habcore-fit.export.v1"
+    },
+    "exportedAt": {
+      "type": "string"
+    },
+    "diary": {
+      "type": "array"
+    },
+    "custom": {
+      "type": "array"
+    },
+    "recipes": {
+      "type": "array"
+    },
+    "targets": {
+      "type": "array"
+    },
+    "readings": {
+      "type": "array"
+    },
+    "settings": {
+      "type": "array"
+    },
+    "konto": {
+      "$ref": "user.schema.json"
+    }
+  }
+}

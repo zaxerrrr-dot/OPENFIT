@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "me.schema.json",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "admin",
+    "owner",
+    "hasPassword",
+    "passkeys",
+    "sessions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "hasPassword": {
+      "type": "boolean"
+    },
+    "passkeys": {
+      "type": "integer"
+    },
+    "sessions": {
+      "type": "integer"
+    },
+    "contract": {
+      "type": "string"
+    },
+    "funkcje": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Włączone funkcje serwera – front ukrywa UI wyłączonych (np. integracja z Habcore Gym, domyślnie wyłączona).",
+      "properties": {
+        "integracja": {
+          "type": "boolean"
+        },
+        "konta": {
+          "type": "boolean",
+          "description": "true od 2.0 – rejestracja/wiele kont"
+        },
+        "lacznik": {
+          "type": "boolean",
+          "description": "2.2.0 – łącznik MCP (Claude/ChatGPT) włączony (MCP_ENABLED=1 i FIT_PUBLIC_URL)"
+        }
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "admin": {
+      "type": "boolean"
+    },
+    "owner": {
+      "type": "boolean"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "openfit-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "VITE_MOCK=1 vite",
+    "build": "vite build",
+    "build:mock": "VITE_MOCK=1 vite build --outDir dist-mock",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "zrzuty": "node scripts/zrzuty.mjs",
+    "ikony": "node scripts/ikony.mjs"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@capacitor-mlkit/barcode-scanning": "^8.2.2",
+    "@capacitor/core": "^8.6.3",
+    "@simplewebauthn/browser": "^13.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.0.15",
+    "zxing-wasm": "3.1.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@vitejs/plugin-react": "^6.1.2",
+    "bwip-js": "^4.11.4",
+    "fake-indexeddb": "^6.0.0",
+    "happy-dom": "^20.14.6",
+    "vite": "^8.3.4",
+    "vitest": "^4.1.12"
+  }
+}

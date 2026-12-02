@@ -1,0 +1,2 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "portion.schema.json", "title": "Porcja", "type": "object", "required": ["nazwa", "g"], "additionalProperties": false,
+  "properties": { "nazwa": { "type": "string", "maxLength": 60, "description": "np. 'kromka', 'sztuka', 'opakowanie'" }, "g": { "type": "number", "exclusiveMinimum": 0, "description": "gramy (lub ml) w jednej porcji" } } }

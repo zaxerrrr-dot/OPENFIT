@@ -1,0 +1,13 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "nutrients.schema.json", "title": "Składniki (na 100 g/ml albo na wpis)",
+  "description": "Wartości w g, energia w kcal, sól w g. null = źródło nie podaje.",
+  "type": "object", "required": ["kcal", "bialko", "tluszcz", "wegle"], "additionalProperties": false,
+  "properties": {
+    "kcal": { "type": ["number", "null"], "minimum": 0 },
+    "bialko": { "type": ["number", "null"], "minimum": 0 },
+    "tluszcz": { "type": ["number", "null"], "minimum": 0 },
+    "wegle": { "type": ["number", "null"], "minimum": 0 },
+    "blonnik": { "type": ["number", "null"], "minimum": 0 },
+    "cukry": { "type": ["number", "null"], "minimum": 0 },
+    "nasycone": { "type": ["number", "null"], "minimum": 0 },
+    "sol": { "type": ["number", "null"], "minimum": 0 }
+  } }

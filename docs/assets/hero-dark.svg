@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="t d">
+<title id="t">OpenFIT</title><desc id="d">OpenFIT – self-hosted food diary: calories and macros. Works with openGym.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0a0b"/><stop offset="1" stop-color="#161315"/></linearGradient>
+<radialGradient id="glow" cx="0.12" cy="0.05" r="0.75"><stop offset="0" stop-color="#e5322d" stop-opacity="0.34"/><stop offset="1" stop-color="#e5322d" stop-opacity="0"/></radialGradient>
+<clipPath id="r"><rect width="1280" height="420" rx="28"/></clipPath>
+</defs>
+<g clip-path="url(#r)">
+<rect width="1280" height="420" fill="url(#bg)"/><rect width="1280" height="420" fill="url(#glow)"/>
+<g transform="translate(84 88) scale(1.75)">
+<circle cx="32" cy="32" r="26" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="122.5 163.4" transform="rotate(-90 32 32)"/>
+<g fill="none" stroke="#e5322d" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 45V20h15"/><path d="M26 32.5h11"/></g>
+</g>
+<text x="222" y="174" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="92" font-weight="800" letter-spacing="-3" fill="#ffffff">Open<tspan fill="#e5322d">FIT</tspan></text>
+<text x="86" y="262" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="33" font-weight="650" letter-spacing="-0.4" fill="#ffffff">Your food diary. Your server. Your data.</text>
+<text x="86" y="306" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" fill="#a2a2aa">Self-hosted calorie &amp; macro tracker · PWA + iOS · English &amp; Polski</text>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600">
+<rect x="86" y="334" width="236" height="38" rx="19" fill="#e5322d"/><text x="204" y="359" text-anchor="middle" fill="#ffffff">Works with openGym</text>
+<rect x="334" y="334" width="124" height="38" rx="19" fill="none" stroke="#2a2a2f" stroke-width="1.5"/><text x="396" y="359" text-anchor="middle" fill="#ffffff">AGPL-3.0</text>
+<rect x="470" y="334" width="150" height="38" rx="19" fill="none" stroke="#2a2a2f" stroke-width="1.5"/><text x="545" y="359" text-anchor="middle" fill="#ffffff">Open food data</text>
+</g>
+<g transform="translate(846 56)">
+<rect width="350" height="308" rx="26" fill="#18181b" stroke="#2a2a2f" stroke-width="1.5"/>
+<circle cx="175" cy="112" r="68" fill="none" stroke="#2c2c31" stroke-width="15"/>
+<circle cx="175" cy="112" r="68" fill="none" stroke="#e5322d" stroke-width="15" stroke-linecap="round" stroke-dasharray="278 427.3" transform="rotate(-90 175 112)"/>
+<text x="175" y="120" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="800" letter-spacing="-1" fill="#ffffff">1,089</text>
+<text x="175" y="143" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#a2a2aa">kcal left</text>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#a2a2aa">
+<circle cx="35" cy="219" r="4.5" fill="#3b9eff"/><text x="46" y="224">Protein</text>
+<circle cx="140" cy="219" r="4.5" fill="#f0a020"/><text x="151" y="224">Fat</text>
+<circle cx="245" cy="219" r="4.5" fill="#a878f0"/><text x="256" y="224">Carbs</text>
+</g>
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" font-weight="700" fill="#ffffff"><text x="30" y="252">89 g</text><text x="135" y="252">25 g</text><text x="240" y="252">150 g</text></g>
+<g><rect x="30" y="268" width="80" height="8" rx="4" fill="#2c2c31"/><rect x="30" y="268" width="50" height="8" rx="4" fill="#3b9eff"/>
+<rect x="135" y="268" width="80" height="8" rx="4" fill="#2c2c31"/><rect x="135" y="268" width="30" height="8" rx="4" fill="#f0a020"/>
+<rect x="240" y="268" width="80" height="8" rx="4" fill="#2c2c31"/><rect x="240" y="268" width="44" height="8" rx="4" fill="#a878f0"/></g>
+</g>
+</g>
+</svg>

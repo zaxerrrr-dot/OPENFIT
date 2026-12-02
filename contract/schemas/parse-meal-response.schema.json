@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-meal-response.schema.json",
+  "type": "object",
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "meal": {
+      "oneOf": [
+        {
+          "$ref": "entry.schema.json#/properties/meal"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "uwagi": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "suma": {
+      "$ref": "nutrients-basic.schema.json"
+    },
+    "koszt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "type": "integer"
+        },
+        "output": {
+          "type": "integer"
+        },
+        "cacheWrite": {
+          "type": "integer"
+        },
+        "cacheRead": {
+          "type": "integer"
+        },
+        "usd": {
+          "type": "number"
+        },
+        "webSearches": {
+          "type": "integer"
+        }
+      }
+    },
+    "model": {
+      "type": "string"
+    },
+    "atrapa": {
+      "type": "boolean"
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": [
+          "nazwa",
+          "ilosc",
+          "jednostka",
+          "grams",
+          "szacunek"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "nazwa": {
+            "type": "string",
+            "description": "jak napisał/zrozumiał model (tekst właściciela)"
+          },
+          "ilosc": {
+            "type": "number"
+          },
+          "jednostka": {
+            "enum": [
+              "g",
+              "ml",
+              "porcja",
+              "szt"
+            ]
+          },
+          "portion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "nazwa porcji jak entry.portion"
+          },
+          "grams": {
+            "type": "number",
+            "minimum": 0
+          },
+          "gramySkad": {
+            "enum": [
+              "uzytkownik",
+              "porcja-z-bazy",
+              "ai"
+            ]
+          },
+          "zrodlo": {
+            "enum": [
+              "ai",
+              "internet",
+              "lokalne",
+              "szacunek",
+              "wybor"
+            ]
+          },
+          "pewnosc": {
+            "enum": [
+              "wysoka",
+              "srednia",
+              "niska"
+            ]
+          },
+          "dopasowanie": {
+            "oneOf": [
+              {
+                "$ref": "product.schema.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kandydaci": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "product.schema.json"
+            },
+            "description": "lokalne – odpowiedź do frontu"
+          },
+          "szacunek": {
+            "type": "boolean"
+          },
+          "na100": {
+            "oneOf": [
+              {
+                "$ref": "nutrients.schema.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wartosci": {
+            "oneOf": [
+              {
+                "$ref": "nutrients.schema.json"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "internet": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "url",
+                  "tytul"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "tytul": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "internet": {
+      "type": "boolean",
+      "description": "czy w tym zapytaniu wolno było szukać w internecie"
+    }
+  }
+}

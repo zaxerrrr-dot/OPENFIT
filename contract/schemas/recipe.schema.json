@@ -1,0 +1,13 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "recipe.schema.json", "title": "Przepis", "type": "object", "required": ["id", "_ts"], "additionalProperties": false,
+  "if": { "not": { "properties": { "deleted": { "const": true } }, "required": ["deleted"] } },
+  "then": { "required": ["id", "_ts", "nazwa", "porcje", "skladniki"] },
+  "properties": {
+    "id": { "$ref": "stamped.schema.json#/properties/id" }, "_ts": { "$ref": "stamped.schema.json#/properties/_ts" }, "deleted": { "type": "boolean" },
+    "nazwa": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "porcje": { "type": "number", "exclusiveMinimum": 0, "description": "na ile porcji jest przepis" },
+    "wagaGotowego": { "type": ["number", "null"], "description": "g po przygotowaniu (opcjonalnie)" },
+    "skladniki": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["name", "grams", "na100"], "additionalProperties": false,
+      "properties": { "src": { "type": ["string", "null"] }, "productId": { "type": ["string", "null"] }, "name": { "type": "string" }, "grams": { "type": "number", "minimum": 0 }, "na100": { "$ref": "nutrients.schema.json" } } } },
+    "ulubiony": { "type": "boolean" },
+    "note": { "type": ["string", "null"], "maxLength": 2000 }
+  } }

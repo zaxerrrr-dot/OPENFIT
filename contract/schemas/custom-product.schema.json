@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "custom-product.schema.json",
+  "title": "Własny produkt",
+  "type": "object",
+  "required": [
+    "id",
+    "_ts"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "not": {
+      "properties": {
+        "deleted": {
+          "const": true
+        }
+      },
+      "required": [
+        "deleted"
+      ]
+    }
+  },
+  "then": {
+    "required": [
+      "id",
+      "_ts",
+      "nazwa",
+      "na100"
+    ]
+  },
+  "properties": {
+    "id": {
+      "$ref": "stamped.schema.json#/properties/id"
+    },
+    "_ts": {
+      "$ref": "stamped.schema.json#/properties/_ts"
+    },
+    "deleted": {
+      "type": "boolean"
+    },
+    "nazwa": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "marka": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 120
+    },
+    "ean": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{8,14}$"
+    },
+    "jednostka": {
+      "enum": [
+        "g",
+        "ml"
+      ]
+    },
+    "na100": {
+      "$ref": "nutrients.schema.json"
+    },
+    "porcje": {
+      "type": "array",
+      "items": {
+        "$ref": "portion.schema.json"
+      }
+    },
+    "ulubiony": {
+      "type": "boolean"
+    },
+    "zrodloUrl": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2000,
+      "description": "adres strony, gdy wartości pochodzą z internetu (asystent, web_search)"
+    }
+  }
+}

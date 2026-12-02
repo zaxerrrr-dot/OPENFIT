@@ -1,0 +1,4 @@
+{ "id": "e-k3j9x2", "_ts": 1764662400000, "date": "2026-12-02", "meal": "sniadanie", "src": "atrapa-zbudowana", "productId": "z0001",
+  "name": "Jogurt naturalny 2%", "qty": 1, "unit": "porcja", "portion": "kubek", "grams": 180,
+  "na100": { "kcal": 61, "bialko": 4.3, "tluszcz": 2, "wegle": 6.2, "blonnik": 0, "cukry": 6.2, "nasycone": 1.3, "sol": 0.12 },
+  "wartosci": { "kcal": 109.8, "bialko": 7.74, "tluszcz": 3.6, "wegle": 11.16, "blonnik": 0, "cukry": 11.16, "nasycone": 2.34, "sol": 0.22 } }

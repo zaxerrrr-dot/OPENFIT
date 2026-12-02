@@ -1,0 +1,22 @@
+:root { --tlo: #f6f7f5; --karta: #ffffff; --tekst: #1d2420; --slaby: #5b655f; --akcent: #1f7a4d; --akcent-tekst: #ffffff; --ramka: #d9ded9; --ostrz: #8a5a00; --blad: #b3261e; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --tlo: #121614; --karta: #1b211e; --tekst: #e8ece9; --slaby: #a3ada7; --akcent: #4fbf86; --akcent-tekst: #0c1410; --ramka: #2e3732; --ostrz: #e0b25a; --blad: #ff8a80; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--tlo); color: var(--tekst); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; justify-content: center; padding: 24px 16px; }
+.karta { width: 100%; max-width: 460px; background: var(--karta); border: 1px solid var(--ramka); border-radius: 14px; padding: 24px; align-self: flex-start; }
+h1 { font-size: 1.1rem; margin: 0 0 12px; color: var(--akcent); }
+h2 { font-size: 1.25rem; margin: 0 0 12px; }
+h3 { font-size: 1rem; margin: 16px 0 4px; }
+ul { padding-left: 20px; margin: 4px 0 12px; }
+label { display: block; margin: 10px 0; }
+input:not([type=checkbox]), select { display: block; width: 100%; margin-top: 4px; padding: 10px; border: 1px solid var(--ramka); border-radius: 8px; background: var(--tlo); color: var(--tekst); font: inherit; }
+.wiersz { display: flex; gap: 8px; align-items: center; }
+.wiersz select { width: auto; margin: 0 0 0 auto; }
+button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--akcent); background: var(--akcent); color: var(--akcent-tekst); cursor: pointer; }
+button.drugorzedny { background: transparent; color: var(--tekst); border-color: var(--ramka); }
+button.link { padding: 0; border: 0; background: none; color: var(--akcent); text-decoration: underline; }
+button:disabled { opacity: .6; cursor: default; }
+.przyciski { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.drobne { color: var(--slaby); font-size: .9rem; }
+.ostrzezenie { color: var(--ostrz); font-weight: 600; }
+.blad { color: var(--blad); }
+a { color: var(--akcent); }

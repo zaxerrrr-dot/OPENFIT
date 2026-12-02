@@ -1,0 +1,3 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "user.schema.json", "title": "Konto (publiczny widok dla samego właściciela konta)", "type": "object", "required": ["id", "name", "admin", "owner"], "additionalProperties": false,
+  "properties": { "id": { "type": "string" }, "name": { "type": "string", "maxLength": 40 }, "email": { "type": ["string", "null"] },
+    "admin": { "type": "boolean", "description": "administrator (pierwsze konto)" }, "owner": { "type": "boolean", "description": "właściciel instancji (pierwsze konto); źródła z widocznosc=owner tylko dla niego" } } }

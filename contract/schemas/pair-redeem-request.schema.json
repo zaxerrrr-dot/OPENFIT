@@ -1,0 +1,2 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "pair-redeem-request.schema.json", "type": "object", "required": ["code"],
+  "properties": { "code": { "type": "string", "pattern": "^[A-Za-z0-9 -]{6,16}$" }, "app": { "type": "string", "const": "opengym" }, "scopes": { "type": "array", "items": { "const": "summary:read" } } } }

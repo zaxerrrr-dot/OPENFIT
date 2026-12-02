@@ -1,0 +1,192 @@
+# Trasy łącznika MCP (fragment kontraktu; pełny kontrakt: api/openapi.yaml). Kod: api/mcp/**. Trasy istnieją tylko
+# przy MCP_ENABLED=1 i FIT_PUBLIC_URL. Test api/test/mcp.test.js sprawdza zgodność tego pliku z modułem.
+tags:
+  - name: lacznik
+    description: 'Łącznik MCP – OpenFIT jako konektor w Claude / ChatGPT.'
+components:
+  securitySchemes:
+    lacznik:
+      type: oauth2
+      description: 'Token `hfm_…` wydany przez OAuth łącznika (jedno konto, zakresy fit:read / fit:write).'
+      flows:
+        authorizationCode:
+          authorizationUrl: /api/oauth/authorize
+          tokenUrl: /api/oauth/token
+          refreshUrl: /api/oauth/token
+          scopes:
+            'fit:read': 'wyszukiwanie produktów, odczyt dziennika, celów, własnych produktów i przepisów'
+            'fit:write': 'dodawanie, poprawianie i usuwanie wpisów; dodawanie własnych produktów'
+paths:
+  /mcp:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'MCP Streamable HTTP (bezstanowo): JSON-RPC → JSON (initialize, ping, tools/list, tools/call); powiadomienie → 202.'
+      description: |
+        Bez ważnego tokenu `hfm_…` → 401 z `WWW-Authenticate: Bearer realm="OpenFIT", resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp", scope="fit:read fit:write"`
+        (pusta treść). Origin spoza FIT → 403. Nieobsługiwane `MCP-Protocol-Version` → 400.
+      security: [{ lacznik: ['fit:read'] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: 'Odpowiedź JSON-RPC.', content: { application/json: { schema: { type: object } } } }
+        '202': { description: 'Przyjęto powiadomienie/odpowiedź.' }
+        '400': { description: 'Zła wersja protokołu albo JSON.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Origin niedozwolony.' }
+        '429': { $ref: '#/components/responses/TooMany' }
+    get:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Bez strumienia SSE: 401 bez tokenu, z tokenem 405 (Allow: POST).'
+      security: [{ lacznik: [] }]
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '405': { description: 'Tylko POST.' }
+    delete:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Brak sesji MCP do usunięcia: 401 bez tokenu, z tokenem 405.'
+      security: [{ lacznik: [] }]
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '405': { description: 'Tylko POST.' }
+
+  /.well-known/oauth-protected-resource:
+    get: &prm
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 9728 – dokument zasobu: { resource: <issuer>/mcp, authorization_servers: [<issuer>], scopes_supported }.'
+      security: []
+      responses:
+        '200': { description: Dokument zasobu., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-protected-resource/mcp:
+    get: *prm
+  /.well-known/oauth-protected-resource/{prefix}/mcp:
+    get:
+      <<: *prm
+      summary: 'Jak wyżej, adres z wstawioną podścieżką (/.well-known/oauth-protected-resource/fit/mcp); inny prefiks → 404.'
+      parameters: [{ name: prefix, in: path, required: true, schema: { type: string } }]
+  /.well-known/oauth-authorization-server:
+    get: &asm
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 8414 – metadane serwera autoryzacji (PKCE S256, DCR, CIMD, iss w odpowiedzi, offline_access).'
+      security: []
+      responses:
+        '200': { description: Metadane., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-authorization-server/{prefix}:
+    get:
+      <<: *asm
+      summary: 'Jak wyżej, adres z wstawioną podścieżką (/.well-known/oauth-authorization-server/fit); inny prefiks → 404.'
+      parameters: [{ name: prefix, in: path, required: true, schema: { type: string } }]
+  /.well-known/openid-configuration:
+    get: *asm
+  /.well-known/openid-configuration/{prefix}:
+    get:
+      <<: *asm
+      summary: 'Jak wyżej, pod nazwą OpenID z wstawioną podścieżką; inny prefiks → 404.'
+      parameters: [{ name: prefix, in: path, required: true, schema: { type: string } }]
+
+  /api/oauth/register:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 7591 – rejestracja klienta publicznego (redirect_uris https albo http na localhost; 1–5).'
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [redirect_uris] } } } }
+      responses:
+        '201': { description: 'client_id (hfc_…), token_endpoint_auth_method none.', content: { application/json: { schema: { type: object } } } }
+        '400': { description: invalid_redirect_uri / invalid_client_metadata. }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /api/oauth/authorize:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'Start logowania: klient (DCR albo CIMD), redirect_uri, PKCE S256, resource → 302 na ekran zgody <issuer>/polacz.html?r=<id>.'
+      security: []
+      responses:
+        '302': { description: 'Ekran zgody albo adres powrotu z error + iss + state.' }
+        '400': { description: 'Nieznany klient / adres powrotu (bez przekierowania).' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /api/oauth/token:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'authorization_code (+code_verifier) i refresh_token (rotacja). application/x-www-form-urlencoded (JSON też).'
+      security: []
+      requestBody: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object } } } }
+      responses:
+        '200': { description: '{ access_token hfm_…, token_type Bearer, expires_in, scope, refresh_token? hfr_… }', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'invalid_grant / invalid_target / unsupported_grant_type (RFC 6749).' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /api/oauth/revoke:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 7009 – odwołanie tokenu dostępu albo odświeżania (kończy połączenie). Zawsze 200.'
+      security: []
+      responses:
+        '200': { description: Przyjęto. }
+
+  /api/oauth/requests/{id}:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Ekran zgody: { id, klient, asystent (claude|chatgpt|other), adresPowrotu, petlaZwrotna, zakresy, zapis, dni, dniWybor, wygasa, konto }.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Prośba., content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'wygasla' }
+  /api/oauth/requests/{id}/approve:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Zgoda konta z sesji: { zapis: bool (domyślnie true), dni: 30|90|365 } → { redirect } (adres powrotu z code, state, iss).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: '{ redirect }', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'wygasla' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/oauth/requests/{id}/deny:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Odmowa → { redirect } (error=access_denied, state, iss).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: '{ redirect }', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'wygasla' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/connectors:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Ekran „Połącz z Claude / ChatGPT”: { adres, polaczenia: [{ id, asystent, klient, adresPowrotu, zapis, utworzono, ostatnio, wygasa }], uzycie }.'
+      responses:
+        '200': { description: Połączenia konta., content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Odłącz wszystkich asystentów tego konta.'
+      responses:
+        '204': { description: Odłączono. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/connectors/{id}:
+    delete:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Odłącz jedno połączenie (tylko własne; cudze → 404).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: Odłączono. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: brak }

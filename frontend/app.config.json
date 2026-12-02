@@ -1,0 +1,10 @@
+{
+  "name": "OpenFIT",
+  "brand": "Open",
+  "suffix": "FIT",
+  "description": {
+    "pl": "Twój dziennik posiłków, kcal i makro",
+    "en": "Your food diary: calories and macros"
+  },
+  "sister": "openGym"
+}

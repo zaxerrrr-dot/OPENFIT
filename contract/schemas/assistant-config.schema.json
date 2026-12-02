@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "assistant-config.schema.json",
+  "title": "Konfiguracja asystenta (klucz nigdy nie wraca; klucz tylko w ANTHROPIC_API_KEY w /var/lib/openfit/.env)",
+  "type": "object",
+  "required": [
+    "enabled",
+    "provider",
+    "model",
+    "hasKey",
+    "dailyLimit",
+    "usedToday"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "provider": {
+      "const": "anthropic"
+    },
+    "model": {
+      "enum": [
+        "claude-opus-5-5",
+        "claude-opus-5",
+        "claude-opus-4-8",
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5"
+      ],
+      "default": "claude-opus-5-5"
+    },
+    "hasKey": {
+      "type": "boolean"
+    },
+    "dailyLimit": {
+      "type": "integer"
+    },
+    "usedToday": {
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "gotowy",
+        "nieskonfigurowany",
+        "wylaczony",
+        "limit"
+      ]
+    },
+    "atrapa": {
+      "type": "boolean"
+    },
+    "effort": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "dailyUsdLimit": {
+      "type": "number",
+      "minimum": 0
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "requests": {
+          "type": "integer"
+        },
+        "refused": {
+          "type": "integer"
+        },
+        "input": {
+          "type": "integer"
+        },
+        "output": {
+          "type": "integer"
+        },
+        "cacheWrite": {
+          "type": "integer"
+        },
+        "cacheRead": {
+          "type": "integer"
+        },
+        "usd": {
+          "type": "number"
+        },
+        "webSearches": {
+          "type": "integer"
+        }
+      }
+    },
+    "estUsdPerRequest": {
+      "type": "number"
+    },
+    "adaptersToAI": {
+      "type": "boolean",
+      "default": true,
+      "readOnly": true,
+      "description": "TYLKO ODCZYT: przełącznik serwera FIT_AI_ADAPTERS (.env, domyślnie 1): czy rekordy własnych źródeł typu adapter mogą iść do AI"
+    },
+    "webSearch": {
+      "type": "boolean",
+      "description": "szukaj w internecie (web_search), gdy produktu nie ma w bazie"
+    },
+    "webDomains": {
+      "enum": [
+        "wszystkie",
+        "zaufane"
+      ]
+    },
+    "dailyWebSearchLimit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "caps": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "limity serwera (tylko odczyt) – górne granice dla konta",
+      "properties": {
+        "dailyLimit": {
+          "type": "integer"
+        },
+        "dailyUsdLimit": {
+          "type": "number"
+        },
+        "dailyWebSearchLimit": {
+          "type": "integer"
+        },
+        "totalDailyUsd": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

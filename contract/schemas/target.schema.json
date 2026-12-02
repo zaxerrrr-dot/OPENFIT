@@ -1,0 +1,10 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "target.schema.json", "title": "Cel dzienny", "type": "object", "required": ["id", "_ts"], "additionalProperties": false,
+  "description": "id: 'domyslny', 'trening' albo dowolny; od = obowiązuje od daty (najnowszy pasujący wygrywa).",
+  "properties": {
+    "id": { "$ref": "stamped.schema.json#/properties/id" }, "_ts": { "$ref": "stamped.schema.json#/properties/_ts" }, "deleted": { "type": "boolean" },
+    "rodzaj": { "enum": ["domyslny", "trening"] },
+    "od": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "kcal": { "type": ["number", "null"] }, "bialko": { "type": ["number", "null"] }, "tluszcz": { "type": ["number", "null"] }, "wegle": { "type": ["number", "null"] }, "blonnik": { "type": ["number", "null"] },
+    "dniTygodnia": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 6 }, "description": "0 = niedziela; ręczny wzorzec dni treningowych" },
+    "kalkulator": { "type": ["object", "null"], "description": "wejście kalkulatora (wzrost, waga, rok, płeć, aktywność, cel) – dowolne pola C" }
+  } }

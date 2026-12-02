@@ -1,0 +1,23 @@
+# OpenFIT – budowa darmowych źródeł (OFF, USDA, CIQUAL). Niski priorytet CPU/IO.
+# Instalacja: tools/import/instaluj-jednostke.sh (kopiuje do /etc/systemd/system, ścieżka repo w ExecStart).
+[Unit]
+Description=OpenFIT: budowa baz produktów (OFF/USDA/CIQUAL)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HF_ZRODLA=/var/lib/openfit/zrodla
+Environment=HF_TMP=/var/lib/openfit/tmp
+ExecStart=/usr/bin/python3 -I @REPO@/tools/import/zbuduj.py
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=batch
+MemoryMax=2G
+CPUQuota=200%
+TimeoutStartSec=6h
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/openfit
+ProtectHome=read-only

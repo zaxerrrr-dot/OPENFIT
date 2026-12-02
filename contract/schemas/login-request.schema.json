@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "login-request.schema.json",
+  "type": "object",
+  "required": [
+    "password"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "password": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "klient": {
+      "enum": [
+        "web",
+        "natywny"
+      ],
+      "default": "web"
+    },
+    "identifier": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "nazwa konta albo e-mail; można pominąć tylko, gdy na serwerze jest jedno konto"
+    }
+  }
+}

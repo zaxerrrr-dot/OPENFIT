@@ -1,0 +1,14 @@
+{
+  "appId": "pl.openfit",
+  "appName": "OpenFIT",
+  "webDir": "dist",
+  "backgroundColor": "#0c0e12",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,32 @@
+# --- Dane NIGDY w repo (PLAN 5.3) ---
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-*
+*.jsonl
+*.parquet
+*.csv
+*.csv.gz
+*.tsv
+*.dump
+*.bak
+dane/
+zrodla/
+/data/*
+!/data/slownik-pl/
+backup*/
+kopie/
+.env
+.env.*
+!.env.example
+!compose.env.example
+*.pem
+*.key
+# --- buildy ---
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+instance/

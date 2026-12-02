@@ -1,0 +1,26 @@
+// Próba PWA na atrapie pod podścieżką (agent C): service worker, praca bez sieci, kolejka zmian,
+// czyszczenie po wylogowaniu.   node scripts/test-pwa.mjs http://127.0.0.1:PORT/fit/ [playwright]
+const [url, pwPath = 'playwright'] = process.argv.slice(2)
+const { chromium } = await import(pwPath)
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage()
+let bad = 0
+const ok = (cond, text) => { console.log((cond ? 'OK   ' : 'BŁĄD ') + text); if (!cond) bad++ }
+p.on('pageerror', e => ok(false, 'błąd strony: ' + e.message))
+await p.goto(url + '?mock=jednokonto'); await p.waitForSelector('#pw'); await p.fill('#pw', 'x'); await p.click('button[type=submit]'); await p.waitForSelector('.meals')
+const sw = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return r.scope })
+ok(sw === url, 'zakres service workera = ' + sw)
+await p.waitForTimeout(1500)
+const cached = await p.evaluate(async () => { const c = await caches.open((await caches.keys())[0]); return (await c.keys()).map(r => new URL(r.url).pathname) })
+ok(cached.length > 5 && !cached.some(x => x.includes('/api/')), `pamięć podręczna: ${cached.length} plików powłoki, bez /api/`)
+await ctx.setOffline(true); await p.reload(); await p.waitForSelector('.meals', { timeout: 8000 })
+ok(await p.locator('.entry').count() > 0, 'po odświeżeniu bez sieci dziennik jest (IndexedDB)')
+await p.evaluate(() => window.dispatchEvent(new Event('offline')))
+ok(await p.locator('.conn-bar').count() === 1, 'pasek „Brak połączenia”')
+await p.click('.meal-add >> nth=0'); await p.waitForSelector('.plist'); await p.click('.qadd >> nth=0'); await p.waitForTimeout(300)
+ok(await p.evaluate(() => window.__hfit.getState().dirty.diary.length) === 1, 'wpis dodany bez sieci czeka w kolejce')
+await ctx.setOffline(false); await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(2500)
+ok(await p.evaluate(() => window.__hfit.getState().dirty.diary.length) === 0, 'po powrocie sieci kolejka pusta')
+await p.evaluate(() => window.__hfit.getState().logout()); await p.waitForSelector('.login')
+const left = await p.evaluate(async () => ({ idb: (await indexedDB.databases()).map(d => d.name), caches: await caches.keys(), ls: Object.keys(localStorage).filter(k => k !== 'hfit-motyw'), ss: Object.keys(sessionStorage) }))
+ok(!left.idb.length && !left.caches.length && !left.ls.length && !left.ss.length, 'po wylogowaniu urządzenie czyste: ' + JSON.stringify(left))
+await b.close(); process.exit(bad ? 1 : 0)

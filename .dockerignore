@@ -1,0 +1,29 @@
+# Do obrazu idzie tylko kod. Żadnych danych (plan 5.3).
+**/node_modules
+**/dist
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite-*
+**/*.db
+**/*.db-*
+**/*.jsonl
+**/*.parquet
+**/*.csv
+**/*.tsv
+**/*.dump
+**/dane
+**/zrodla
+**/kopie
+**/backup*
+**/.env
+**/.env.*
+.git
+.githooks
+docs
+tools
+**/test
+**/*.md
+# wyjątek: prompt asystenta F (kod, nie dokument) – bez niego API nie startuje
+!api/assistant/prompts/*.md
+frontend/ios
+frontend/android

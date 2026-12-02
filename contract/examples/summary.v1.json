@@ -1,0 +1,10 @@
+{
+  "schema": "opennutrition.summary.v1",
+  "days": [
+    { "date": "2026-12-01", "energy": 2140, "protein": 152, "carbohydrate": 230, "fat": 68, "complete": true,
+      "targets": { "energy": 2300, "protein": 160 }, "proteinMeals": 3, "fibre": 28 },
+    { "date": "2026-12-02", "energy": 830.5, "protein": 61.2, "carbohydrate": 70, "fat": 30.1, "complete": false,
+      "targets": { "energy": 2300, "protein": 160 }, "proteinMeals": 1, "fibre": 9.5 }
+  ],
+  "fasting": { "enabled": false }
+}

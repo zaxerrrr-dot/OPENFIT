@@ -1,0 +1,14 @@
+{
+  "name": "openfit-testy",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Testy i bramki OpenFIT (agent H, plan rozdz. 10). Uruchomienie: tests/uruchom.sh",
+  "scripts": {
+    "test": "./uruchom.sh"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "js-yaml": "^4.1.0"
+  }
+}

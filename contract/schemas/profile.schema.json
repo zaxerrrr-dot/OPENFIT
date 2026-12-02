@@ -1,0 +1,16 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "profile.schema.json", "title": "Profil (ankieta) – wartość ustawienia o id 'profil'", "type": "object", "additionalProperties": false,
+  "description": "Dane o zdrowiu konta: żyją wyłącznie w kolekcji settings tego konta (GET/PUT /api/settings, rekord id = 'profil', pole value). Każde pole opcjonalne (ankietę można pominąć i uzupełnić później); null = nie podano. Nie trafiają do asystenta AI, łącznika MCP ani integracji.",
+  "properties": {
+    "plec": { "enum": ["k", "m", null], "description": "wariant wzoru Mifflina–St Jeora" },
+    "rokUrodzenia": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2100 },
+    "wzrost": { "type": ["number", "null"], "minimum": 100, "maximum": 250, "description": "cm" },
+    "waga": { "type": ["number", "null"], "minimum": 20, "maximum": 400, "description": "kg – waga początkowa" },
+    "praca": { "enum": ["siedzaca", "stojaca", "fizyczna", null] },
+    "treningi": { "type": ["integer", "null"], "minimum": 0, "maximum": 14, "description": "treningi w tygodniu" },
+    "cel": { "enum": ["schudnac", "utrzymac", "przytyc", null] },
+    "tempo": { "type": ["number", "null"], "minimum": 0, "maximum": 1.5, "description": "kg na tydzień" },
+    "wagaDocelowa": { "type": ["number", "null"], "minimum": 20, "maximum": 400 },
+    "wagaObliczen": { "type": ["number", "null"], "minimum": 20, "maximum": 400, "description": "waga, z której policzono obowiązujący cel" },
+    "odlozonoPrzy": { "type": ["number", "null"], "minimum": 20, "maximum": 400, "description": "waga, przy której odłożono propozycję nowego celu" },
+    "zaktualizowano": { "type": ["string", "null"], "maxLength": 40 }
+  } }

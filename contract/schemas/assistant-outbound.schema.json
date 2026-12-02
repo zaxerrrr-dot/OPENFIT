@@ -1,0 +1,3 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "assistant-outbound.schema.json", "title": "Co wyszło do dostawcy AI (ostatnie zapytanie, tylko w pamięci)", "type": "object", "required": ["czas", "elementy"], "additionalProperties": false,
+  "properties": { "czas": { "type": ["string", "null"] }, "elementy": { "type": "array", "items": { "type": "object", "required": ["typ"], "additionalProperties": false,
+    "properties": { "typ": { "enum": ["tekst", "wywolanie-modelu", "wynik-narzedzia"] }, "tresc": { "type": "string" }, "narzedzie": { "type": "string" }, "wejscie": {} } } } } }

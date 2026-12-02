@@ -1,0 +1,10 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "reading.schema.json", "title": "Odczyt (waga, energia, kroki)", "type": "object", "required": ["id", "_ts"], "additionalProperties": false,
+  "description": "id dla Apple Health: 'ah-' + UUID próbki (bez duplikatów przy ponownym odczycie).",
+  "properties": {
+    "id": { "$ref": "stamped.schema.json#/properties/id" }, "_ts": { "$ref": "stamped.schema.json#/properties/_ts" }, "deleted": { "type": "boolean" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "rodzaj": { "enum": ["waga", "energia_aktywna", "energia_spoczynkowa", "kroki", "trening", "woda"] },
+    "wartosc": { "type": "number", "description": "kg | kcal | kroki | kcal treningu | ml wody (2.3.0: suma dnia, id r-<data>-woda)" },
+    "at": { "type": ["integer", "null"], "description": "ms" },
+    "zrodlo": { "enum": ["apple_health", "reczny"] }
+  } }

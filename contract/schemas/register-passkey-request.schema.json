@@ -1,0 +1,3 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "register-passkey-request.schema.json", "type": "object", "required": ["name"], "additionalProperties": false,
+  "properties": { "name": { "$ref": "register-request.schema.json#/properties/name" }, "email": { "$ref": "register-request.schema.json#/properties/email" },
+    "code": { "type": "string" }, "legal": { "$ref": "register-request.schema.json#/properties/legal" }, "klient": { "enum": ["web", "natywny"] } } }

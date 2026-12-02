@@ -1,0 +1,2 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "integration-token.schema.json", "type": "object", "required": ["id", "app", "scopes", "hint", "created"], "additionalProperties": false,
+  "properties": { "id": { "type": "string" }, "app": { "type": "string" }, "scopes": { "type": "array", "items": { "const": "summary:read" } }, "hint": { "type": "string", "description": "ostatnie 4 znaki" }, "created": { "type": "string" }, "lastUsed": { "type": ["string", "null"] } } }

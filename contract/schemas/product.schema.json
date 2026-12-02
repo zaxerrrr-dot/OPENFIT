@@ -1,0 +1,15 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "product.schema.json", "title": "Produkt (wspólny rekord źródeł, plan 3.5)",
+  "type": "object", "required": ["src", "id", "nazwa", "na100"], "additionalProperties": false,
+  "properties": {
+    "src": { "type": "string", "pattern": "^[a-z0-9_-]{1,32}$", "description": "id źródła: off | usda | ciqual | wlasne | <id własnego źródła> | atrapa-* …" },
+    "id": { "type": "string", "maxLength": 128 },
+    "nazwa": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "marka": { "type": ["string", "null"], "maxLength": 120 },
+    "ean": { "type": ["string", "null"], "pattern": "^\\d{8,14}$", "description": "znormalizowany (UPC-A 12 → EAN-13)" },
+    "jednostka": { "enum": ["g", "ml"], "default": "g", "description": "na100 oznacza na 100 g albo 100 ml" },
+    "na100": { "$ref": "nutrients.schema.json" },
+    "porcje": { "type": "array", "items": { "$ref": "portion.schema.json" }, "maxItems": 20 },
+    "kompletnosc": { "type": "number", "minimum": 0, "maximum": 1 },
+    "popularnosc": { "type": "number", "minimum": 0 },
+    "inneZrodla": { "type": "array", "description": "duplikaty zwinięte przy deduplikacji", "items": { "type": "object", "required": ["src", "id"], "properties": { "src": { "type": "string" }, "id": { "type": "string" } }, "additionalProperties": false } }
+  } }

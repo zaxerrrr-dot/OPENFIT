@@ -1,0 +1,3 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "setting.schema.json", "title": "Ustawienie", "type": "object", "required": ["id", "_ts"], "additionalProperties": false,
+  "description": "id = klucz, np. 'posilki', 'post', 'health', 'ulubione'. value: dowolny JSON (maks. 64 kB). Wyjątek (2.3.0): id 'profil' – value wg profile.schema.json (serwer sprawdza kształt). Wyjątek (2.4.0): id 'jezyk' – value 'pl' albo 'en' (język interfejsu konta).",
+  "properties": { "id": { "$ref": "stamped.schema.json#/properties/id" }, "_ts": { "$ref": "stamped.schema.json#/properties/_ts" }, "deleted": { "type": "boolean" }, "value": {} } }

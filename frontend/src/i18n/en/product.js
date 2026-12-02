@@ -1,0 +1,26 @@
+// Food row, amount sheet, quick kcal, barcode scanner.
+export default {
+  'row.quickAria': 'Add {name}, {amount}', 'row.added': 'added',
+  'saved': 'Saved', 'deleted': 'Deleted', 'deleteEntry': 'Delete entry', 'addKcal': 'Add · {kcal} kcal',
+  'quick.editTitle': 'Edit quick kcal',
+  'quick.intro': 'When you only know the calories – e.g. from a restaurant menu – enter them without searching for a food.',
+  'quick.energyAria': 'Energy in kcal', 'quick.name': 'Name (optional)', 'quick.namePh': 'E.g. lunch out', 'quick.macros': 'Macros (optional)',
+  'quick.fromMacros': 'Energy calculated from macros: {kcal} kcal. Enter your own if you know the exact value.',
+  'quick.macrosOnly': 'Enter just the macros and the energy is calculated for you.',
+  'quick.use': 'Use {kcal}', 'quick.mismatch': 'The macros add up to about {est} kcal, but {kcal} is entered.',
+  'title.edit': 'Edit entry', 'title.pick': 'How much for the recipe?', 'title.add': 'Add food',
+  'fav.remove': 'Remove from favourites', 'fav.add': 'Add to favourites', 'fav.added': 'Added to favourites', 'fav.removed': 'Removed from favourites',
+  'addIngredient': 'Add ingredient',
+  'web': 'From the web', 'webFrom': 'From the web: {host}',
+  'pending': 'This entry is waiting to be completed – the barcode was scanned offline. The values will appear once you’re connected.',
+  'amount': 'Amount', 'unit': 'Unit', 'quickAmounts': 'Quick amounts',
+  'allValues': 'All values', 'value': 'Value', 'noData': 'no data',
+  'scan.photoNoCode': 'No barcode visible in the photo. Try closer up, in good light.', 'scan.photoError': 'Couldn’t read the photo.',
+  'scan.title': 'Scan a barcode',
+  'scan.denied': 'We don’t have access to the camera. Allow the camera in your browser settings or type the barcode below.',
+  'scan.noCamera': 'There’s no camera here. Type the barcode from the pack or choose a photo of it.',
+  'scan.preview': 'Camera preview', 'scan.torch': 'Torch', 'scan.hint': 'Place the barcode in the frame – it scans by itself',
+  'scan.manual': 'Or type the barcode from the pack', 'scan.manualPh': 'e.g. 5900000000015', 'scan.search': 'Search',
+  'scan.badCheck': 'This barcode has a wrong check digit – check it again.', 'scan.pickPhoto': 'Choose a photo of the barcode',
+  'scan.slow': 'Not scanning? Take a close-up photo of the barcode in good light.', 'scan.takePhoto': 'Take a photo of the barcode'
+}

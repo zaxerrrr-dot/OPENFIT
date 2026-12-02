@@ -1,0 +1,2 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "nutrients-basic.schema.json", "title": "4 podstawowe składniki", "type": "object", "required": ["kcal", "bialko", "tluszcz", "wegle"], "additionalProperties": false,
+  "properties": { "kcal": { "type": ["number", "null"] }, "bialko": { "type": ["number", "null"] }, "tluszcz": { "type": ["number", "null"] }, "wegle": { "type": ["number", "null"] } } }

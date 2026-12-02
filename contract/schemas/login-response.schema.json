@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "login-response.schema.json",
+  "type": "object",
+  "required": [
+    "ok"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "token": {
+      "type": "string",
+      "pattern": "^hfs_[A-Za-z0-9_-]{32,}$",
+      "description": "tylko dla klient=natywny"
+    },
+    "expiresAt": {
+      "type": "integer"
+    },
+    "user": {
+      "$ref": "user.schema.json"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "wlasne": 1000,
+  "krajowe": 900,
+  "off-cache": 510,
+  "off": 500,
+  "ciqual": 300,
+  "usda": 200,
+  "atrapa-adapter": 150,
+  "atrapa-zbudowana": 100,
+  "_opis": "Priorytety źródeł (wyższy = ważniejszy; skala 0–1000) – jedyne miejsce do zmiany kolejności źródeł. Rejestr (api/sources/registry.js) czyta liczby po id źródła; „krajowe” to umowne id własnego źródła (adapter) z produktami krajowymi. Sekcje ranking/deduplikacja/offApi czyta wyszukiwarka B (api/sources/szukaj.js). Plik /var/lib/openfit/zrodla/priorytety.json nadpisuje ten (bez przebudowy obrazu). Plan 3.5, 3.6, 4.",
+  "ranking": {
+    "skalaPriorytetu": 1000,
+    "wagaPriorytetu": 0.1,
+    "wagaKompletnosci": 0.3,
+    "wagaPopularnosci": 0.08,
+    "premiaPolska": 1.25,
+    "kandydaciNaZrodlo": 300,
+    "grupy": {
+      "_opis": "Grupy wyników (docs/ZRODLA-DANYCH.md, „Ranking: grupy”): 1 własne (+premiaWlasne), 2 polskie = źródła polskieZawsze (własne źródło „krajowe”) oraz polskieGdyPL z kolumną pl (OFF: kraj sprzedaży Polska / polski sklep / miejsce zakupu) albo EAN z prefiksem 590, 3 pozostałe OFF, 4 generyczne. Ocena = jakość dopasowania × mnożnik grupy; grupa 2: pełny mnożnik od trafności progTrafnosciPelny, poniżej progTrafnosciMin bez premii, pomiędzy liniowo. Ostatnio używane przez konto: +premiaUzyc.",
+      "wlasne": [
+        "wlasne"
+      ],
+      "polskieZawsze": [
+        "krajowe"
+      ],
+      "polskieGdyPL": [
+        "off",
+        "off-cache"
+      ],
+      "generyczne": [
+        "usda",
+        "ciqual"
+      ],
+      "prefiksyEanPL": [
+        "590"
+      ],
+      "mnoznik2": 2.5,
+      "mnoznik3": 1.0,
+      "mnoznik4": 0.7,
+      "progTrafnosciMin": 0.4,
+      "progTrafnosciPelny": 0.7,
+      "premiaWlasne": 100,
+      "premiaUzyc": 10
+    },
+    "_opisPremiaPolska": "premiaPolska działa już tylko w grupie 4 (USDA/CIQUAL z polską nazwą przed nieprzetłumaczonymi); polskość produktów sklepowych to grupa 2."
+  },
+  "deduplikacja": {
+    "tolerancjaKcal": 0.05
+  },
+  "offApi": {
+    "wlaczone": true,
+    "url": "https://world.openfoodfacts.org/api/v2/product/{ean}.json",
+    "userAgent": "Mozilla/5.0 (compatible; food-diary/1.0; non-commercial)",
+    "timeoutMs": 5000,
+    "negatywneDni": 7
+  }
+}

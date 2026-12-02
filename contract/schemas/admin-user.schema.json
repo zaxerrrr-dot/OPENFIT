@@ -1,0 +1,4 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "admin-user.schema.json", "title": "Konto na liście administratora (bez danych z dziennika)", "type": "object",
+  "required": ["id", "name", "admin", "owner", "disabled", "created", "hasPassword", "passkeys"], "additionalProperties": false,
+  "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "email": { "type": ["string", "null"] }, "admin": { "type": "boolean" }, "owner": { "type": "boolean" },
+    "disabled": { "type": "boolean" }, "created": { "type": "string" }, "hasPassword": { "type": "boolean" }, "passkeys": { "type": "integer" }, "lastSeen": { "type": ["string", "null"] } } }

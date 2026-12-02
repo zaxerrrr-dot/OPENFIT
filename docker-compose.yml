@@ -1,0 +1,57 @@
+# OpenFIT – docker compose.
+#
+#   cp .env.example .env            # settings (never commit .env)
+#   sudo mkdir -p /var/lib/openfit/{dane,zrodla} && sudo chown -R 1000:1000 /var/lib/openfit
+#   docker compose up -d --build    → http://127.0.0.1:18795/fit/
+#
+# The app is served under the sub-path BASE_PATH (default /fit). Put a TLS reverse proxy in front of it
+# (example: https://fit.example.com/fit/ → http://127.0.0.1:18795/fit/).
+# Data lives OUTSIDE the repository: ${OPENFIT_DIR}/dane (accounts, diary) and ${OPENFIT_DIR}/zrodla (product
+# databases built by tools/import). Both must be owned by uid 1000 (user `node` in the image).
+# Compose reads `.env` for the ${...} values below; the same file is passed to the API container.
+name: openfit
+
+services:
+  openfit-api:
+    build: { context: ., dockerfile: api/Dockerfile }
+    image: openfit-api:local
+    container_name: openfit-api
+    restart: unless-stopped
+    env_file: [ "${OPENFIT_ENV_FILE:-.env}" ]
+    environment:
+      FIT_TRUST_PROXY: "1"
+      FIT_BASE_PATH: "${BASE_PATH:-/fit}"
+      INTEGRATION_ENABLED: "${INTEGRATION_ENABLED:-1}"
+    volumes:
+      - ${OPENFIT_DIR:-/var/lib/openfit}/dane:/data/dane
+      - ${OPENFIT_DIR:-/var/lib/openfit}/zrodla:/data/zrodla
+    mem_limit: 512m
+    pids_limit: 128
+    cpus: 2
+    read_only: true
+    tmpfs: [ /tmp ]
+    security_opt: [ "no-new-privileges:true" ]
+    cap_drop: [ ALL ]
+    networks: [ openfit ]
+    # no `ports`: the API is reachable only through openfit-web
+
+  openfit-web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        BASE_PATH: "${BASE_PATH:-/fit}"
+        TRUSTED_PROXY: "${TRUSTED_PROXY:-172.16.0.0/12}"
+    image: openfit-web:local
+    container_name: openfit-web
+    restart: unless-stopped
+    depends_on: [ openfit-api ]
+    ports:
+      - "${OPENFIT_BIND:-127.0.0.1}:${OPENFIT_PORT:-18795}:8080"
+    mem_limit: 64m
+    pids_limit: 64
+    security_opt: [ "no-new-privileges:true" ]
+    networks: [ openfit ]
+
+networks:
+  openfit: {}

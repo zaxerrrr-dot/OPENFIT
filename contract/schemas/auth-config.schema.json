@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "auth-config.schema.json",
+  "title": "GET /api/auth/config – co pokazać na ekranach logowania/rejestracji",
+  "type": "object",
+  "required": [
+    "rejestracja",
+    "resetMailem",
+    "minDlugoscHasla",
+    "passkey",
+    "dokumenty"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rejestracja": {
+      "enum": [
+        "pierwsze-konto",
+        "otwarta",
+        "zaproszenia",
+        "zamknieta"
+      ],
+      "description": "pierwsze-konto = brak kont i FIRST_USER_WEB=1: zakładane konto zostanie właścicielem; zamknieta = REGISTRATION=0 albo pusta instancja bez FIRST_USER_WEB (właściciel zakłada konto skryptem)"
+    },
+    "resetMailem": {
+      "type": "boolean",
+      "description": "true = jest SMTP: „Nie pamiętam hasła” wysyła kod mailem; false = kod tylko od administratora"
+    },
+    "minDlugoscHasla": {
+      "type": "integer"
+    },
+    "passkey": {
+      "type": "boolean"
+    },
+    "dokumenty": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "wersja": {
+          "type": "string"
+        }
+      },
+      "description": "null = brak wymogu akceptacji (LEGAL wyłączone)"
+    }
+  }
+}

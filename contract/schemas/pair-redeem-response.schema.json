@@ -1,0 +1,2 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "pair-redeem-response.schema.json", "type": "object", "required": ["token", "scopes"], "additionalProperties": false,
+  "properties": { "token": { "type": "string", "pattern": "^on_[A-Za-z0-9_-]{16,}$" }, "scopes": { "type": "array", "items": { "const": "summary:read" }, "minItems": 1, "maxItems": 1 } } }

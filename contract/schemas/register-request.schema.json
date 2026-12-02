@@ -1,0 +1,9 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "register-request.schema.json", "type": "object", "required": ["name", "password"], "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "nazwa do logowania (bez @), unikalna bez względu na wielkość liter" },
+    "password": { "type": "string", "minLength": 12, "maxLength": 256 },
+    "email": { "type": ["string", "null"], "description": "opcjonalny: drugi login + adres do kodu resetu (gdy serwer ma SMTP)" },
+    "code": { "type": "string", "description": "kod zaproszenia – wymagany, gdy auth/config.rejestracja = zaproszenia" },
+    "legal": { "type": "object", "description": "wymagane, gdy auth/config.dokumenty != null: { v: wersja, terms: true, health: true }",
+      "properties": { "v": { "type": "string" }, "terms": { "const": true }, "health": { "const": true } } },
+    "klient": { "enum": ["web", "natywny"] } } }

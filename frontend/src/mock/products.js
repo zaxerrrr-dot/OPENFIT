@@ -1,0 +1,55 @@
+// Atrapa źródła (plan 9.2 C: „do czasu B – atrapa źródła”). Zmyślone, orientacyjne wartości kilkudziesięciu
+// pospolitych produktów – wyłącznie do pracy nad interfejsem i testów. To nie są dane z żadnej bazy.
+// [nazwa, marka, ean, kcal, B, T, W, błonnik, cukry, nasycone, sól, jednostka, porcje]
+const P = [
+  ['Jajko kurze całe', null, null, 143, 12.6, 9.5, 0.7, 0, 0.4, 3.1, 0.36, 'g', [['sztuka (M)', 55], ['sztuka (L)', 63]]],
+  ['Chleb żytni razowy', null, null, 225, 6.3, 1.7, 44.5, 8.4, 2.9, 0.3, 1.2, 'g', [['kromka', 35]]],
+  ['Bułka pszenna (kajzerka)', null, null, 273, 8.7, 2.9, 53, 2.6, 2.6, 0.6, 1.2, 'g', [['sztuka', 50]]],
+  ['Masło ekstra 82%', null, null, 735, 0.7, 82, 0.7, 0, 0.7, 54, 0.02, 'g', [['łyżeczka', 5], ['porcja na kromkę', 8]]],
+  ['Pierś z kurczaka, surowa', null, null, 110, 23.1, 1.3, 0, 0, 0, 0.4, 0.15, 'g', [['filet', 180]]],
+  ['Pierś z kurczaka, pieczona', null, null, 157, 31, 3.2, 0, 0, 0, 0.9, 0.2, 'g', [['porcja', 120]]],
+  ['Ziemniaki gotowane', null, null, 77, 1.9, 0.1, 17, 1.8, 0.8, 0, 0.01, 'g', [['sztuka średnia', 90]]],
+  ['Ryż biały, ugotowany', null, null, 130, 2.7, 0.3, 28.2, 0.4, 0.1, 0.1, 0, 'g', [['woreczek (po ugotowaniu)', 250]]],
+  ['Ryż biały, suchy', null, null, 349, 6.7, 0.7, 78.9, 2.4, 0.2, 0.2, 0.01, 'g', [['woreczek', 100]]],
+  ['Makaron pszenny, ugotowany', null, null, 150, 5.3, 0.9, 30.6, 1.7, 0.6, 0.2, 0, 'g', [['porcja', 200]]],
+  ['Płatki owsiane górskie', 'Młyn Przykładowy', '5900000000022', 372, 13.5, 7, 58.7, 10.1, 1.1, 1.3, 0.02, 'g', [['porcja', 50], ['łyżka', 10]]],
+  ['Jogurt naturalny 2%', 'Mleczarnia Przykładowa', '5900000000015', 61, 4.3, 2, 6.2, 0, 6.2, 1.3, 0.12, 'g', [['kubek', 180]]],
+  ['Skyr naturalny', 'Mleczarnia Przykładowa', '5900000000039', 64, 12, 0, 4, 0, 4, 0, 0.1, 'g', [['kubek', 150]]],
+  ['Twaróg półtłusty', null, null, 133, 18.7, 4.7, 3.7, 0, 3.7, 3, 0.1, 'g', [['kostka', 250], ['plaster', 30]]],
+  ['Mleko 2%', null, null, 50, 3.4, 2, 4.8, 0, 4.8, 1.3, 0.1, 'ml', [['szklanka', 250]]],
+  ['Ser żółty gouda', null, null, 356, 25, 27.4, 2.2, 0, 2.2, 17.6, 1.8, 'g', [['plaster', 20]]],
+  ['Banan', null, null, 97, 1, 0.3, 21.8, 1.7, 15.9, 0.1, 0, 'g', [['sztuka', 120]]],
+  ['Jabłko', null, null, 52, 0.3, 0.2, 12.1, 2.4, 10.4, 0, 0, 'g', [['sztuka', 180]]],
+  ['Borówki amerykańskie', null, null, 57, 0.7, 0.3, 12.2, 2.4, 10, 0, 0, 'g', [['garść', 50], ['opakowanie', 125]]],
+  ['Pomidor', null, null, 19, 0.9, 0.2, 2.9, 1.2, 2.6, 0, 0.01, 'g', [['sztuka', 150]]],
+  ['Ogórek zielony', null, null, 14, 0.7, 0.1, 2.2, 0.5, 1.7, 0, 0, 'g', [['sztuka', 200]]],
+  ['Brokuł, gotowany', null, null, 35, 2.4, 0.4, 4, 3.3, 1.4, 0.1, 0.02, 'g', [['porcja', 150]]],
+  ['Oliwa z oliwek', null, null, 884, 0, 100, 0, 0, 0, 14, 0, 'ml', [['łyżka', 10], ['łyżeczka', 5]]],
+  ['Łosoś atlantycki, pieczony', null, null, 206, 22, 13, 0, 0, 0, 2.5, 0.15, 'g', [['porcja', 150]]],
+  ['Tuńczyk w sosie własnym', 'Rybak Przykładowy', '5900000000046', 104, 24, 0.8, 0, 0, 0, 0.2, 1, 'g', [['puszka (po odsączeniu)', 120]]],
+  ['Schab wieprzowy, pieczony', null, null, 175, 27, 7, 0, 0, 0, 2.5, 0.2, 'g', [['plaster', 100]]],
+  ['Szynka z indyka', null, null, 104, 19, 2.5, 1.2, 0, 0.8, 0.8, 2, 'g', [['plaster', 15]]],
+  ['Odżywka białkowa, wanilia', 'Sport Przykładowy', '5900000000053', 384, 78, 6, 5, 0.5, 4, 3, 0.5, 'g', [['miarka', 30]]],
+  ['Masło orzechowe 100%', null, null, 608, 26, 49, 12, 8.5, 5.5, 8, 0.02, 'g', [['łyżka', 15]]],
+  ['Orzechy włoskie', null, null, 666, 16, 60, 11, 6.5, 2.6, 6.5, 0, 'g', [['garść', 30]]],
+  ['Migdały', null, null, 604, 20, 52, 9, 12.5, 4.5, 4, 0, 'g', [['garść', 30]]],
+  ['Czekolada gorzka 70%', null, null, 579, 8.5, 42, 35, 10.5, 28, 25, 0.02, 'g', [['kostka', 6], ['tabliczka', 100]]],
+  ['Baton proteinowy', 'Sport Przykładowy', '5900000000060', 372, 33, 13, 28, 9, 4, 6, 0.6, 'g', [['sztuka', 60]]],
+  ['Kasza gryczana, ugotowana', null, null, 110, 3.6, 0.9, 20, 2.6, 0.6, 0.2, 0, 'g', [['porcja', 200]]],
+  ['Hummus klasyczny', null, null, 290, 7.5, 23, 11, 5, 0.6, 2.8, 1.1, 'g', [['łyżka', 20]]],
+  ['Awokado', null, null, 169, 2, 15.3, 4.1, 6.7, 0.7, 2.1, 0.02, 'g', [['połówka', 70]]],
+  ['Sok pomarańczowy 100%', null, null, 43, 0.6, 0.2, 9.9, 0.1, 8.6, 0, 0, 'ml', [['szklanka', 250]]],
+  ['Kawa z mlekiem', null, null, 20, 1.2, 0.8, 1.9, 0, 1.9, 0.5, 0.04, 'ml', [['kubek', 250]]],
+  ['Pierogi ruskie, gotowane', null, null, 195, 6.5, 4.5, 31, 1.8, 1.5, 1.8, 0.9, 'g', [['sztuka', 40], ['porcja (8 szt.)', 320]]],
+  ['Kotlet schabowy, panierowany', null, null, 285, 20, 16, 14, 0.8, 1, 4.5, 1, 'g', [['sztuka', 140]]],
+  ['Pizza margherita', null, null, 250, 10.5, 8.5, 32, 2, 3, 4, 1.3, 'g', [['kawałek', 110]]],
+  ['Miód pszczeli', null, null, 324, 0.3, 0, 79.5, 0, 79.5, 0, 0, 'g', [['łyżeczka', 12]]],
+  ['Kefir naturalny', null, null, 50, 3.4, 2, 4.7, 0, 4.7, 1.3, 0.1, 'ml', [['szklanka', 250]]],
+  ['Wafle ryżowe', null, null, 386, 8, 3, 80, 3.5, 0.5, 0.6, 0.3, 'g', [['sztuka', 9]]]
+]
+export const PRODUCTS = P.map((r, i) => ({
+  src: 'atrapa-zbudowana', id: 'z' + String(i + 1).padStart(4, '0'), nazwa: r[0], marka: r[1], ean: r[2], jednostka: r[11],
+  na100: { kcal: r[3], bialko: r[4], tluszcz: r[5], wegle: r[6], blonnik: r[7], cukry: r[8], nasycone: r[9], sol: r[10] },
+  porcje: r[12].map(([nazwa, g]) => ({ nazwa, g })), kompletnosc: 1, popularnosc: P.length - i
+}))
+export const byName = n => PRODUCTS.find(p => p.nazwa === n)

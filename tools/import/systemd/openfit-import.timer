@@ -1,0 +1,12 @@
+# Co tydzień w nocy (niedziela 03:30). Domyślnie NIE jest włączony – włącza właściciel:
+#   systemctl enable --now openfit-import.timer
+[Unit]
+Description=OpenFIT: cotygodniowa budowa baz produktów
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00
+RandomizedDelaySec=30min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

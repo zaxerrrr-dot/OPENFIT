@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "source-info.schema.json",
+  "title": "Źródło danych (manifest bez ścieżek)",
+  "type": "object",
+  "required": [
+    "id",
+    "nazwa",
+    "rodzaj",
+    "priorytet",
+    "dostepne"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "nazwa": {
+      "type": "string"
+    },
+    "rodzaj": {
+      "enum": [
+        "zbudowane",
+        "adapter",
+        "wewnetrzne"
+      ]
+    },
+    "wersja": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "zbudowano": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "priorytet": {
+      "type": "number"
+    },
+    "dostepne": {
+      "type": "boolean"
+    },
+    "rekordow": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "licencja": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "nazwa": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "atrybucja": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "uwagi": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "widocznosc": {
+      "enum": [
+        "all",
+        "owner"
+      ],
+      "description": "all = wszystkie konta (domyślnie); owner = tylko konto właściciela"
+    }
+  }
+}

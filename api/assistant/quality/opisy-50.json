@@ -1,0 +1,640 @@
+{
+ "opis": "Zestaw jakości parse-meal: 50 polskich opisów. 'rdzen' = fragment nazwy dopasowanego produktu (bez ogonków porównywany), 'gramy' = oczekiwana masa (tolerancja ±35%). Ostatni opis nie jest posiłkiem → 0 pozycji.",
+ "opisy": [
+  {
+   "tekst": "zjadłem 100 g kurczaka, 20 g ziemniaków",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "kurczak",
+     "gramy": 100
+    },
+    {
+     "rdzen": "ziemniak",
+     "gramy": 20
+    }
+   ]
+  },
+  {
+   "tekst": "na obiad 2 jajka i kromkę chleba",
+   "posilek": "obiad",
+   "oczekiwane": [
+    {
+     "rdzen": "jaj",
+     "gramy": 110
+    },
+    {
+     "rdzen": "chleb",
+     "gramy": 35
+    }
+   ]
+  },
+  {
+   "tekst": "na śniadanie owsianka z 50 g płatków owsianych na 200 ml mleka i banan",
+   "posilek": "sniadanie",
+   "oczekiwane": [
+    {
+     "rdzen": "owsian",
+     "gramy": 50
+    },
+    {
+     "rdzen": "mleko",
+     "gramy": 200
+    },
+    {
+     "rdzen": "banan",
+     "gramy": 120
+    }
+   ]
+  },
+  {
+   "tekst": "kanapka z szynką i serem żółtym",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "chleb",
+     "gramy": 35
+    },
+    {
+     "rdzen": "szynk",
+     "gramy": 15
+    },
+    {
+     "rdzen": "ser",
+     "gramy": 20
+    }
+   ]
+  },
+  {
+   "tekst": "200 g ryżu i 150 g piersi z kurczaka",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "ryż",
+     "gramy": 200
+    },
+    {
+     "rdzen": "kurczak",
+     "gramy": 150
+    }
+   ]
+  },
+  {
+   "tekst": "jogurt naturalny 150 g z łyżką miodu",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "jogurt",
+     "gramy": 150
+    },
+    {
+     "rdzen": "miód",
+     "gramy": 12
+    }
+   ]
+  },
+  {
+   "tekst": "na kolację 2 parówki z ketchupem",
+   "posilek": "kolacja",
+   "oczekiwane": [
+    {
+     "rdzen": "parów",
+     "gramy": 70
+    },
+    {
+     "rdzen": "ketchup",
+     "gramy": 20
+    }
+   ]
+  },
+  {
+   "tekst": "szklanka soku pomarańczowego",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "sok",
+     "gramy": 250
+    }
+   ]
+  },
+  {
+   "tekst": "jabłko",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "jabł",
+     "gramy": 180
+    }
+   ]
+  },
+  {
+   "tekst": "3 kromki chleba z masłem",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "chleb",
+     "gramy": 105
+    },
+    {
+     "rdzen": "masł",
+     "gramy": 15
+    }
+   ]
+  },
+  {
+   "tekst": "talerz zupy pomidorowej z makaronem",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "pomidorow",
+     "gramy": 350
+    }
+   ]
+  },
+  {
+   "tekst": "100 g twarogu półtłustego i pomidor",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "twaróg",
+     "gramy": 100
+    },
+    {
+     "rdzen": "pomidor",
+     "gramy": 120
+    }
+   ]
+  },
+  {
+   "tekst": "kawa z mlekiem, bez cukru",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "kaw",
+     "gramy": 200
+    },
+    {
+     "rdzen": "mleko",
+     "gramy": 30
+    }
+   ]
+  },
+  {
+   "tekst": "na drugie śniadanie banan i garść orzechów włoskich",
+   "posilek": "drugie_sniadanie",
+   "oczekiwane": [
+    {
+     "rdzen": "banan",
+     "gramy": 120
+    },
+    {
+     "rdzen": "orzech",
+     "gramy": 30
+    }
+   ]
+  },
+  {
+   "tekst": "schabowy z ziemniakami i surówką z kapusty",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "schab",
+     "gramy": 150
+    },
+    {
+     "rdzen": "ziemniak",
+     "gramy": 200
+    },
+    {
+     "rdzen": "kapust",
+     "gramy": 100
+    }
+   ]
+  },
+  {
+   "tekst": "dwa pączki",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "pączek",
+     "gramy": 140
+    }
+   ]
+  },
+  {
+   "tekst": "łyżka oliwy do sałatki z pomidorem i ogórkiem",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "oliw",
+     "gramy": 10
+    },
+    {
+     "rdzen": "pomidor",
+     "gramy": 120
+    },
+    {
+     "rdzen": "ogór",
+     "gramy": 100
+    }
+   ]
+  },
+  {
+   "tekst": "pół awokado",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "awokado",
+     "gramy": 70
+    }
+   ]
+  },
+  {
+   "tekst": "300 ml kefiru",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "kefir",
+     "gramy": 300
+    }
+   ]
+  },
+  {
+   "tekst": "tost z serem",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "chleb tostowy",
+     "gramy": 30
+    },
+    {
+     "rdzen": "ser",
+     "gramy": 20
+    }
+   ]
+  },
+  {
+   "tekst": "na podwieczorek serek wiejski",
+   "posilek": "podwieczorek",
+   "oczekiwane": [
+    {
+     "rdzen": "serek wiejski",
+     "gramy": 200
+    }
+   ]
+  },
+  {
+   "tekst": "makaron spaghetti 100 g suchego z sosem bolońskim",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "makaron",
+     "gramy": 100
+    },
+    {
+     "rdzen": "bolo",
+     "gramy": 200
+    }
+   ]
+  },
+  {
+   "tekst": "pierogi ruskie 8 sztuk",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "pierogi",
+     "gramy": 320
+    }
+   ]
+  },
+  {
+   "tekst": "baton proteinowy",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "baton",
+     "gramy": 60
+    }
+   ]
+  },
+  {
+   "tekst": "2 gofry z bitą śmietaną",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "gofr",
+     "gramy": 120
+    },
+    {
+     "rdzen": "śmietan",
+     "gramy": 30
+    }
+   ]
+  },
+  {
+   "tekst": "łosoś pieczony 120 g, kasza gryczana 150 g",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "łosoś",
+     "gramy": 120
+    },
+    {
+     "rdzen": "kasza",
+     "gramy": 150
+    }
+   ]
+  },
+  {
+   "tekst": "puszka tuńczyka w sosie własnym",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "tuńczyk",
+     "gramy": 120
+    }
+   ]
+  },
+  {
+   "tekst": "koktajl: 250 ml mleka, banan, łyżka masła orzechowego",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "mleko",
+     "gramy": 250
+    },
+    {
+     "rdzen": "banan",
+     "gramy": 120
+    },
+    {
+     "rdzen": "orzechow",
+     "gramy": 15
+    }
+   ]
+  },
+  {
+   "tekst": "bułka grahamka z jajkiem",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "bułk",
+     "gramy": 60
+    },
+    {
+     "rdzen": "jaj",
+     "gramy": 55
+    }
+   ]
+  },
+  {
+   "tekst": "garść migdałów",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "migdał",
+     "gramy": 30
+    }
+   ]
+  },
+  {
+   "tekst": "piwo 0,5 l",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "piwo",
+     "gramy": 500
+    }
+   ]
+  },
+  {
+   "tekst": "kebab w bułce",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "kebab",
+     "gramy": 400
+    }
+   ]
+  },
+  {
+   "tekst": "zupa żurek z jajkiem i kiełbasą",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "żurek",
+     "gramy": 350
+    },
+    {
+     "rdzen": "jaj",
+     "gramy": 55
+    },
+    {
+     "rdzen": "kiełbas",
+     "gramy": 50
+    }
+   ]
+  },
+  {
+   "tekst": "czekolada mleczna pół tabliczki",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "czekolad",
+     "gramy": 50
+    }
+   ]
+  },
+  {
+   "tekst": "100 g wołowiny mielonej i 50 g cebuli",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "wołow",
+     "gramy": 100
+    },
+    {
+     "rdzen": "cebul",
+     "gramy": 50
+    }
+   ]
+  },
+  {
+   "tekst": "gruszka i mandarynka",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "grusz",
+     "gramy": 170
+    },
+    {
+     "rdzen": "mandaryn",
+     "gramy": 70
+    }
+   ]
+  },
+  {
+   "tekst": "omlet z 3 jajek z łyżką masła",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "jaj",
+     "gramy": 165
+    },
+    {
+     "rdzen": "masł",
+     "gramy": 10
+    }
+   ]
+  },
+  {
+   "tekst": "sałatka grecka",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "sałat",
+     "gramy": 250
+    }
+   ]
+  },
+  {
+   "tekst": "frytki średnia porcja",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "frytk",
+     "gramy": 150
+    }
+   ]
+  },
+  {
+   "tekst": "ser mozzarella 125 g z pomidorami",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "mozzarell",
+     "gramy": 125
+    },
+    {
+     "rdzen": "pomidor",
+     "gramy": 200
+    }
+   ]
+  },
+  {
+   "tekst": "łyżeczka cukru do herbaty",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "cukier",
+     "gramy": 5
+    },
+    {
+     "rdzen": "herbat",
+     "gramy": 250
+    }
+   ]
+  },
+  {
+   "tekst": "płatki kukurydziane 40 g z mlekiem",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "kukurydz",
+     "gramy": 40
+    },
+    {
+     "rdzen": "mleko",
+     "gramy": 150
+    }
+   ]
+  },
+  {
+   "tekst": "hummus 50 g z marchewką",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "hummus",
+     "gramy": 50
+    },
+    {
+     "rdzen": "marchew",
+     "gramy": 80
+    }
+   ]
+  },
+  {
+   "tekst": "na kolację twarożek ze szczypiorkiem i 2 kromki chleba żytniego",
+   "posilek": "kolacja",
+   "oczekiwane": [
+    {
+     "rdzen": "twar",
+     "gramy": 150
+    },
+    {
+     "rdzen": "chleb",
+     "gramy": 70
+    }
+   ]
+  },
+  {
+   "tekst": "lody waniliowe dwie gałki",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "lody",
+     "gramy": 100
+    }
+   ]
+  },
+  {
+   "tekst": "kotlet mielony i buraczki",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "kotlet",
+     "gramy": 120
+    },
+    {
+     "rdzen": "burak",
+     "gramy": 150
+    }
+   ]
+  },
+  {
+   "tekst": "winogrona 200 g",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "winogr",
+     "gramy": 200
+    }
+   ]
+  },
+  {
+   "tekst": "szklanka wody",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "woda",
+     "gramy": 250
+    }
+   ]
+  },
+  {
+   "tekst": "napój energetyczny puszka",
+   "posilek": null,
+   "oczekiwane": [
+    {
+     "rdzen": "energet",
+     "gramy": 250
+    }
+   ]
+  },
+  {
+   "tekst": "co jadłem wczoraj?",
+   "posilek": null,
+   "oczekiwane": []
+  }
+ ]
+}

@@ -1,0 +1,1427 @@
+openapi: 3.1.0
+info:
+  title: OpenFIT API
+  version: 2.4.0
+  description: |
+    API aplikacji żywieniowej OpenFIT. **2.0: wiele kont** – rejestracja, logowanie,
+    reset hasła, passkeye, wyloguj wszędzie, zmiana hasła, usunięcie konta jak w Habcore Gym. Pierwsze konto =
+    właściciel + administrator. Dane każdego konta są rozdzielone (dziennik, własne produkty, przepisy, cele, odczyty,
+    ustawienia, limity asystenta). Źródła produktów mają widoczność `all` (domyślnie) albo `owner`.
+    Mapowanie na Gym: /api/login/password → /api/login, /api/register/password → /api/register,
+    /api/login/password-reset → /api/password-reset, /api/logout/all → /api/logout-all,
+    /api/account/password → /api/password, /api/admin/invites/new → POST /api/admin/invites.
+
+    Zasady kontraktu (umowa między agentami):
+    - Każda trasa poza `GET /health`, `GET /api/auth/config` i trasami logowania/rejestracji/resetu (`x-public: true`)
+      wymaga uwierzytelnienia: sesja konta (ciasteczko `hf_sess` albo `Authorization: Bearer hfs_…`), a trasy integracji
+      `/api/v1/integration/*` – token `on_…` lub ważny kod parowania. Bez tego **401 z pustą treścią**.
+      Test `api/test/auth-401.test.js` przechodzi po WSZYSTKICH ścieżkach z tego pliku.
+    - Kontrakt zmienia tylko agent A.
+    - Zmiany wyłącznie przez dodawanie pól (wersja minor); usunięcie/zmiana znaczenia = wersja major.
+    - Schematy rekordów: `contract/schemas/*.schema.json` (jedno źródło prawdy), przykłady: `contract/examples/`.
+    - `x-agent` przy operacji mówi, kto ją implementuje (A = gotowe w fundamencie). `x-admin: true` = tylko
+      administrator (inne konto → 403).
+    - Kolekcje synchronizowane (diary, custom, recipes, targets, readings, settings) działają jednakowo:
+      `GET ?since=<ts serwera>` (lub zakres dat) → `{ items, ts }` z nagrobkami (`deleted: true`); since = czas przyjęcia przez serwer (2.1.0);
+      `PUT { items: [...] }` → scalanie „ostatni zapis wygrywa” per rekord po `_ts`.
+servers:
+  - url: http://127.0.0.1:18795
+    description: tylko lokalnie (openfit-web → openfit-api)
+tags:
+  - name: system
+  - name: konto
+  - name: produkty
+  - name: dziennik
+  - name: admin
+  - name: integracja
+  - name: asystent
+  - name: lacznik
+    description: 'Łącznik MCP – OpenFIT jako konektor w Claude / ChatGPT. Trasy istnieją tylko przy MCP_ENABLED=1 i FIT_PUBLIC_URL.'
+
+components:
+  securitySchemes:
+    lacznik:
+      type: oauth2
+      description: 'Token `hfm_…` wydany przez OAuth łącznika (jedno konto, zakresy fit:read / fit:write).'
+      flows:
+        authorizationCode:
+          authorizationUrl: /api/oauth/authorize
+          tokenUrl: /api/oauth/token
+          refreshUrl: /api/oauth/token
+          scopes:
+            'fit:read': 'wyszukiwanie produktów, odczyt dziennika, celów, własnych produktów i przepisów'
+            'fit:write': 'dodawanie, poprawianie i usuwanie wpisów; dodawanie własnych produktów'
+    sesja:
+      type: apiKey
+      in: cookie
+      name: hf_sess
+      description: 'Ciasteczko HttpOnly, SameSite=Strict. Klient natywny (iOS) może zamiast niego wysłać `Authorization: Bearer hfs_…`.'
+    sesjaBearer:
+      type: http
+      scheme: bearer
+      description: 'Token sesji `hfs_…` (tylko klient natywny; wydawany przy logowaniu z `klient: natywny`).'
+    integracja:
+      type: http
+      scheme: bearer
+      description: 'Token integracji `on_…`, jedyny zakres `summary:read`.'
+  parameters:
+    Since:
+      name: since
+      in: query
+      required: false
+      description: 'Zmiany przyjęte przez SERWER po chwili since (ms, czas serwera = ts z poprzedniej odpowiedzi), z nagrobkami. Bez parametru – wszystkie żywe (lub zakres dat).'
+      schema: { type: integer, minimum: 0 }
+    From:
+      name: from
+      in: query
+      required: false
+      schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+    To:
+      name: to
+      in: query
+      required: false
+      schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+  responses:
+    Unauthorized:
+      description: Brak sesji / zły token. Pusta treść.
+    NoContent:
+      description: OK, bez treści.
+    BadRequest:
+      description: Błędne dane wejściowe.
+      content:
+        application/json:
+          schema: { $ref: '../contract/schemas/error.schema.json' }
+    TooMany:
+      description: Limit prób; nagłówek Retry-After (s).
+      content:
+        application/json:
+          schema: { $ref: '../contract/schemas/error.schema.json' }
+    NotImplemented:
+      description: Trasa w kontrakcie, ale jeszcze niezaimplementowana (atrapa fundamentu).
+      content:
+        application/json:
+          schema: { $ref: '../contract/schemas/error.schema.json' }
+  schemas:
+    SyncPut:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items: { type: array, maxItems: 2000 }
+    SyncPutResult:
+      type: object
+      required: [applied, skipped, ts]
+      properties:
+        applied: { type: integer, description: Ile rekordów zapisano (nowszych niż na serwerze). }
+        skipped: { type: integer, description: Ile pominięto (na serwerze nowszy `_ts`). }
+        ts: { type: integer, description: Czas serwera (ms). }
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      x-public: true
+      x-agent: A
+      summary: Stan usługi – zwraca wyłącznie tekst „ok”.
+      security: []
+      responses:
+        '200':
+          description: ok
+          content:
+            text/plain:
+              schema: { type: string, const: ok }
+
+  /api/auth/config:
+    get:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: 'Ustawienia ekranów logowania/rejestracji: tryb rejestracji, reset mailem, dokumenty.'
+      security: []
+      responses:
+        '200':
+          description: Konfiguracja.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/auth-config.schema.json' }
+
+  /api/register:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: 'Rejestracja nazwą i hasłem (jak /api/register/password w Gym). Pierwsze konto = właściciel + admin.'
+      description: |
+        Błędy: 400 `brak-nazwy|zla-nazwa|zly-email|too-short|too-common|dokumenty`, 403 `zaproszenie|zamknieta`,
+        409 `nazwa-zajeta|email-zajety`, 429 `limit`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../contract/schemas/register-request.schema.json' }
+      responses:
+        '200':
+          description: 'Zalogowano; ciasteczko hf_sess; dla klient=natywny także token.'
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/login-response.schema.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { description: 'zaproszenie | zamknieta' }
+        '409': { description: 'nazwa-zajeta | email-zajety' }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/register/passkey/options:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: Rejestracja passkeyem – krok 1 (te same sprawdzenia co /api/register, bez hasła).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../contract/schemas/register-passkey-request.schema.json' }
+      responses:
+        '200':
+          description: '{ cid, options } dla navigator.credentials.create'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cid, options]
+                properties:
+                  cid: { type: string }
+                  options: { type: object }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { description: 'zaproszenie | zamknieta' }
+        '409': { description: 'nazwa-zajeta | email-zajety' }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/register/passkey/verify:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: Rejestracja passkeyem – krok 2; zakłada konto i loguje.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cid, credential]
+              properties:
+                cid: { type: string }
+                credential: { type: object }
+                nazwa: { type: string, maxLength: 60 }
+      responses:
+        '200':
+          description: 'Zalogowano; ciasteczko hf_sess; dla klient=natywny także token.'
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/login-response.schema.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { description: 'nazwa-zajeta | email-zajety (ktoś zdążył przed wami)' }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/password-reset/request:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: '„Nie pamiętam hasła”: kod mailem (gdy auth/config.resetMailem). Zawsze 202 – nie zdradza, czy konto istnieje.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier]
+              properties:
+                identifier: { type: string, maxLength: 300, description: nazwa albo e-mail }
+      responses:
+        '202': { description: 'Jeśli konto ma e-mail – kod wysłany (ważny 60 min).' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '503': { description: 'brak-poczty – serwer bez SMTP; kod resetu daje administrator' }
+
+  /api/password-reset:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: Nowe hasło kodem (z maila albo od administratora – jak /api/login/password-reset w Gym). Loguje.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, code, next]
+              properties:
+                identifier: { type: string, maxLength: 300 }
+                code: { type: string, maxLength: 64, description: 'np. ABCD-EFGH-JKLM' }
+                next: { type: string, minLength: 12, maxLength: 256 }
+                klient: { type: string, enum: [web, natywny] }
+      responses:
+        '200':
+          description: 'Zalogowano; ciasteczko hf_sess; dla klient=natywny także token.'
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/login-response.schema.json' }
+        '400': { description: 'zly-kod | too-short | too-common' }
+        '403': { description: wylaczone }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/login:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: 'Logowanie nazwą (albo e-mailem) i hasłem. `identifier` można pominąć tylko przy jednym koncie.'
+      description: |
+        Po 10 kolejnych złych hasłach konto (hasłowo) blokuje się na 15 min, każda następna porażka podwaja
+        blokadę (maks. 24 h). Logowanie passkey działa mimo blokady hasła. Limity adresu: 20 prób/min i narastająca
+        pauza po 20 porażkach (jak w Gym). Konto wyłączone przez administratora → 403 `wylaczone`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../contract/schemas/login-request.schema.json' }
+      responses:
+        '200':
+          description: 'Zalogowano; ustawia ciasteczko `hf_sess`. Dla `klient: natywny` także `token` w treści.'
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/login-response.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/login/passkey/options:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: Wyzwanie WebAuthn do logowania passkey.
+      security: []
+      responses:
+        '200':
+          description: '{ cid, options } – options dla navigator.credentials.get'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cid, options]
+                properties:
+                  cid: { type: string }
+                  options: { type: object }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/login/passkey/verify:
+    post:
+      tags: [konto]
+      x-public: true
+      x-agent: A
+      summary: Weryfikacja odpowiedzi passkey; jak /api/login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cid, credential]
+              properties:
+                cid: { type: string }
+                credential: { type: object }
+                klient: { type: string, enum: [web, natywny] }
+      responses:
+        '200':
+          description: Zalogowano.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/login-response.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/logout:
+    post:
+      tags: [konto]
+      x-agent: A
+      summary: Wylogowanie tej sesji.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/logout-all:
+    post:
+      tags: [konto]
+      x-agent: A
+      summary: Wyloguj wszędzie (wszystkie sesje TEGO konta, także tę).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/me:
+    get:
+      tags: [konto]
+      x-agent: A
+      summary: Dane konta właściciela.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: Konto.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/me.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/password:
+    post:
+      tags: [konto]
+      x-agent: A
+      summary: 'Zmiana hasła (wymaga obecnego; konto bez hasła – ustawienie pierwszego). Kończy pozostałe sesje konta.'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current, next]
+              properties:
+                current: { type: string }
+                next: { type: string, minLength: 12, maxLength: 256 }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/account/email:
+    post:
+      tags: [konto]
+      x-agent: A
+      summary: 'Ustaw/zmień/usuń e-mail (null lub "" = usuń). Dowód: obecne hasło (konto z hasłem).'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: [string, 'null'] }
+                password: { type: string }
+      responses:
+        '200':
+          description: '{ email }'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email: { type: [string, 'null'] }
+        '400': { description: 'zly-email | zle-haslo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: email-zajety }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /api/account/delete:
+    post:
+      tags: [konto]
+      x-agent: A
+      summary: Usunięcie WŁASNEGO konta ze wszystkimi danymi (jak w Gym). Potwierdzenie nazwą + hasło.
+      description: |
+        `name` = dokładna nazwa konta. Konto z hasłem: `password`. Konto tylko z passkeyem: sesja nie starsza niż
+        15 min (inaczej 403 `zaloguj-ponownie`). Właściciel/ostatni admin nie odejdzie, dopóki są inne konta (409).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                password: { type: string }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '400': { description: 'potwierdz-nazwe | zle-haslo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: zaloguj-ponownie }
+        '409': { description: 'wlasciciel | ostatni-admin' }
+
+  /api/passkeys:
+    get:
+      tags: [konto]
+      x-agent: A
+      summary: Lista passkeyów właściciela.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: '{ items: [{ id, nazwa, created, lastUsed }] }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, created]
+                      properties:
+                        id: { type: string }
+                        nazwa: { type: [string, 'null'] }
+                        created: { type: string }
+                        lastUsed: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/passkeys/options:
+    post:
+      tags: [konto]
+      x-agent: A
+      summary: Dodanie passkeya do własnego konta (po zalogowaniu).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: '{ cid, options } dla navigator.credentials.create'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cid, options]
+                properties:
+                  cid: { type: string }
+                  options: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/passkeys/verify:
+    post:
+      tags: [konto]
+      x-agent: A
+      summary: Zapis nowego passkeya.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cid, credential]
+              properties:
+                cid: { type: string }
+                credential: { type: object }
+                nazwa: { type: string, maxLength: 60 }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/passkeys/{id}:
+    delete:
+      tags: [konto]
+      x-agent: A
+      summary: 'Usunięcie passkeya (409 ostatni-sposob, gdy konto nie ma hasła i to ostatni passkey).'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Brak. }
+
+  /api/admin/users:
+    get:
+      tags: [admin]
+      x-agent: A
+      x-admin: true
+      summary: Lista kont (bez danych z dzienników).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: Konta.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/admin-user.schema.json' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: nie administrator }
+
+  /api/admin/users/{id}/password-reset:
+    post:
+      tags: [admin]
+      x-agent: A
+      x-admin: true
+      summary: 'Kod resetu hasła dla konta (24 h, jednorazowy; jak w Gym – stare hasło i sesje konta kończą się od razu).'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 'Kod – pokazać raz, przekazać osobie.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expiresAt, name]
+                properties:
+                  code: { type: string }
+                  expiresAt: { type: integer }
+                  name: { type: string }
+        '400': { description: 'admin – administrator zmienia hasło sam' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: nie administrator }
+        '404': { description: Brak. }
+
+  /api/admin/users/{id}/disable:
+    post:
+      tags: [admin]
+      x-agent: A
+      x-admin: true
+      summary: 'Wyłącz/włącz konto ({ disabled: true|false }); wyłączenie kończy jego sesje.'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                disabled: { type: boolean }
+      responses:
+        '200': { description: '{ ok, disabled }' }
+        '400': { description: admin }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: nie administrator }
+        '404': { description: Brak. }
+
+  /api/admin/users/{id}:
+    delete:
+      tags: [admin]
+      x-agent: A
+      x-admin: true
+      summary: Usunięcie konta ze wszystkimi danymi.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '400': { description: admin }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: nie administrator }
+        '404': { description: Brak. }
+
+  /api/admin/invites:
+    get:
+      tags: [admin]
+      x-agent: A
+      x-admin: true
+      summary: Kody zaproszeń (INVITE_ONLY=1).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: '{ inviteOnly, items: [{ code, note, created, usedAt, usedByName }] }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [inviteOnly, items]
+                properties:
+                  inviteOnly: { type: boolean }
+                  items: { type: array, items: { type: object } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: nie administrator }
+    post:
+      tags: [admin]
+      x-agent: A
+      x-admin: true
+      summary: Nowy kod zaproszenia (16 znaków hex, jednorazowy).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 60 }
+      responses:
+        '200':
+          description: '{ code }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                properties:
+                  code: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: nie administrator }
+
+  /api/admin/invites/{code}:
+    delete:
+      tags: [admin]
+      x-agent: A
+      x-admin: true
+      summary: Unieważnienie nieużytego kodu.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: nie administrator }
+        '404': { description: Brak. }
+
+  /api/search:
+    get:
+      tags: [produkty]
+      x-agent: A (szkielet) → B (ranking, deduplikacja, bazy)
+      summary: Wyszukiwanie produktów we wszystkich źródłach (łączone w locie).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Wyniki.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/product.schema.json' } }
+                  poprawione: { type: string, description: '2.3.0: zapytanie po poprawieniu literówki – jest tylko wtedy, gdy pierwotne dało mało wyników (< 8), a poprawione więcej (wyniki są dla poprawionego).' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/barcode/{ean}:
+    get:
+      tags: [produkty]
+      x-agent: A (szkielet) → B (EAN 12→13, zapytanie OFF dla nieznanego kodu, pamięć podręczna)
+      summary: Produkt po kodzie kreskowym (EAN-13/EAN-8/UPC-A).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: ean, in: path, required: true, schema: { type: string, pattern: '^\d{8,14}$' } }
+      responses:
+        '200':
+          description: Produkt.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/product.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Nie znaleziono. }
+
+  /api/product/{src}/{id}:
+    get:
+      tags: [produkty]
+      x-agent: A
+      summary: Jeden rekord ze źródła.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: src, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9_-]{1,32}$' } }
+        - { name: id, in: path, required: true, schema: { type: string, maxLength: 128 } }
+      responses:
+        '200':
+          description: Produkt.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/product.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Nie znaleziono. }
+
+  /api/sources:
+    get:
+      tags: [produkty]
+      x-agent: A
+      summary: Źródła danych (ekran „Źródła danych”) – wersje, licencje, priorytety.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: Źródła.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/source-info.schema.json' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/diary:
+    get:
+      tags: [dziennik]
+      x-agent: A
+      summary: 'Wpisy dziennika (zakres dat albo zmiany od `since`).'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { $ref: '#/components/parameters/Since' }
+      responses:
+        '200':
+          description: '{ items: Entry[], ts }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, ts]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/entry.schema.json' } }
+                  ts: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [dziennik]
+      x-agent: A
+      summary: 'Zapis/scalenie wpisów (LWW po `_ts`, usunięcie = `deleted: true`).'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncPut' }
+      responses:
+        '200':
+          description: Wynik scalenia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncPutResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/custom:
+    get:
+      tags: [dziennik]
+      x-agent: A
+      summary: Własne produkty.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/Since' }]
+      responses:
+        '200':
+          description: '{ items: CustomProduct[], ts }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, ts]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/custom-product.schema.json' } }
+                  ts: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [dziennik]
+      x-agent: A
+      summary: Zapis/scalenie własnych produktów.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncPut' }
+      responses:
+        '200':
+          description: Wynik scalenia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncPutResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/recipes:
+    get:
+      tags: [dziennik]
+      x-agent: A
+      summary: Przepisy.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/Since' }]
+      responses:
+        '200':
+          description: '{ items: Recipe[], ts }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, ts]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/recipe.schema.json' } }
+                  ts: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [dziennik]
+      x-agent: A
+      summary: Zapis/scalenie przepisów.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncPut' }
+      responses:
+        '200':
+          description: Wynik scalenia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncPutResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/targets:
+    get:
+      tags: [dziennik]
+      x-agent: A
+      summary: 'Cele kcal/makro (np. `domyslny`, `trening`).'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/Since' }]
+      responses:
+        '200':
+          description: '{ items: Target[], ts }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, ts]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/target.schema.json' } }
+                  ts: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [dziennik]
+      x-agent: A
+      summary: Zapis/scalenie celów.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncPut' }
+      responses:
+        '200':
+          description: Wynik scalenia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncPutResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/readings:
+    get:
+      tags: [dziennik]
+      x-agent: 'A (zapis/odczyt) – źródło danych: D (Apple Health) lub ręcznie (C)'
+      summary: Odczyty ciała i aktywności (waga, spalone kcal, kroki) – żeby PWA widziała dane z iPhone'a.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/From' }
+        - { $ref: '#/components/parameters/To' }
+        - { $ref: '#/components/parameters/Since' }
+      responses:
+        '200':
+          description: '{ items: Reading[], ts }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, ts]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/reading.schema.json' } }
+                  ts: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [dziennik]
+      x-agent: A
+      summary: Zapis/scalenie odczytów.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncPut' }
+      responses:
+        '200':
+          description: Wynik scalenia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncPutResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/settings:
+    get:
+      tags: [dziennik]
+      x-agent: A
+      summary: "Ustawienia aplikacji (klucz → wartość JSON, synchronizowane jak rekordy). 2.3.0: rekord 'profil' = ankieta konta (contract/schemas/profile.schema.json), sprawdzany przy zapisie. 2.4.0: rekord 'jezyk' = język interfejsu konta ('pl' | 'en'; inna wartość → 400) – w nim serwer pisze e-maile; pole `message` odpowiedzi błędów jest w języku z nagłówka Accept-Language (pl domyślnie, en)."
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters: [{ $ref: '#/components/parameters/Since' }]
+      responses:
+        '200':
+          description: '{ items: Setting[], ts }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, ts]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/setting.schema.json' } }
+                  ts: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [dziennik]
+      x-agent: A
+      summary: Zapis/scalenie ustawień.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SyncPut' }
+      responses:
+        '200':
+          description: Wynik scalenia.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyncPutResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/export:
+    get:
+      tags: [dziennik]
+      x-agent: A
+      summary: Pełny eksport danych właściciela (dziennik, własne, przepisy, cele, odczyty, ustawienia) jako JSON.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: Plik JSON (Content-Disposition attachment).
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/export.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/integration/pair-code:
+    post:
+      tags: [integracja]
+      x-agent: E
+      summary: Nowy kod parowania dla Habcore Gym (8 znaków, 10 min, jednorazowy). Ekran Ustawienia → Połącz z Habcore Gym.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: Kod.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expiresAt]
+                additionalProperties: false
+                properties:
+                  code: { type: string, pattern: '^[A-Z0-9]{8}$' }
+                  expiresAt: { type: integer, description: ms }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '501': { $ref: '#/components/responses/NotImplemented' }
+
+  /api/integration/tokens:
+    get:
+      tags: [integracja]
+      x-agent: E
+      summary: Lista tokenów integracji (bez wartości tokenu – tylko końcówka).
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: '{ items: IntegrationToken[] }'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '../contract/schemas/integration-token.schema.json' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '501': { $ref: '#/components/responses/NotImplemented' }
+
+  /api/integration/tokens/{id}:
+    delete:
+      tags: [integracja]
+      x-agent: E
+      summary: Odwołanie tokenu.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Brak. }
+        '501': { $ref: '#/components/responses/NotImplemented' }
+
+  /api/v1/integration/pair/redeem:
+    post:
+      tags: [integracja]
+      x-agent: E
+      summary: 'Habcore Gym wymienia kod parowania na token `on_…` (docs/dev/SISTER_APPS.md w Gym).'
+      description: 'Zły/wygasły/użyty kod → 401. Limit prób jak logowanie. CORS tylko dla `https://gym.example.com`.'
+      security: []
+      x-auth: kod parowania w treści
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../contract/schemas/pair-redeem-request.schema.json' }
+      responses:
+        '200':
+          description: Token.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/pair-redeem-response.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+    options:
+      tags: [integracja]
+      x-agent: E
+      x-public: true
+      summary: Preflight CORS (tylko dozwolony origin).
+      security: []
+      responses:
+        '204': { description: Nagłówki CORS dla dozwolonego originu. }
+
+  /api/v1/integration/summary:
+    get:
+      tags: [integracja]
+      x-agent: E
+      summary: 'Dzienne sumy – schemat `opennutrition.summary.v1`. WYŁĄCZNIE liczby na dzień.'
+      security: [{ integracja: [] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+        - { name: to, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' } }
+      responses:
+        '200':
+          description: Sumy.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/summary.v1.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+    options:
+      tags: [integracja]
+      x-agent: E
+      x-public: true
+      summary: Preflight CORS (tylko dozwolony origin).
+      security: []
+      responses:
+        '204': { description: Nagłówki CORS dla dozwolonego originu. }
+
+  /api/assistant/config:
+    get:
+      tags: [asystent]
+      x-agent: F
+      summary: Konfiguracja asystenta AI (Claude, tylko tekst). Klucz nigdy nie wraca w odpowiedzi.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: Konfiguracja.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/assistant-config.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '501': { $ref: '#/components/responses/NotImplemented' }
+    put:
+      tags: [asystent]
+      x-agent: F
+      summary: 'Zmiana konfiguracji KONTA (limity AI per konto): włącznik, limity, model, effort, internet. Limit powyżej limitu serwera (caps) → 400, chyba że administrator. adaptersToAI – tylko odczyt (FIT_AI_ADAPTERS w .env). Klucza NIE ma w API (tylko ANTHROPIC_API_KEY w .env); apiKey w treści → 400.'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                enabled: { type: boolean }
+                model: { $ref: '../contract/schemas/assistant-config.schema.json#/properties/model' }
+                effort: { type: string, enum: [low, medium, high] }
+                dailyLimit: { type: integer, minimum: 0, maximum: 1000 }
+                dailyUsdLimit: { type: number, minimum: 0 }
+                webSearch: { type: boolean }
+                webDomains: { type: string, enum: [wszystkie, zaufane] }
+                dailyWebSearchLimit: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Konfiguracja po zmianie.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/assistant-config.schema.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '501': { $ref: '#/components/responses/NotImplemented' }
+
+  /api/assistant/outbound:
+    get:
+      tags: [asystent]
+      x-agent: F
+      summary: 'Ekran „co wychodzi”: ostatnie zapytanie do dostawcy AI (tylko w pamięci procesu).'
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      responses:
+        '200':
+          description: Ostatni ładunek.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/assistant-outbound.schema.json' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '501': { $ref: '#/components/responses/NotImplemented' }
+
+  /api/assistant/parse-meal:
+    post:
+      tags: [asystent]
+      x-agent: F
+      summary: Opis posiłku tekstem → pozycje z gramaturą dopasowane LOKALNIE do bazy (do zatwierdzenia; nic nie zapisuje).
+      description: |
+        Do dostawcy AI idzie tylko `text` właściciela. Dopasowanie do produktów robi lokalna wyszukiwarka po
+        odpowiedzi modelu; wartości odżywcze wyłącznie z bazy. Brak dopasowania = `szacunek: true`.
+        Wpis do dziennika robi front przez `PUT /api/diary` po zatwierdzeniu.
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              additionalProperties: false
+              properties:
+                text: { type: string, minLength: 1, maxLength: 1000 }
+                date: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+                meal: { $ref: '../contract/schemas/entry.schema.json#/properties/meal' }
+      responses:
+        '200':
+          description: Propozycje.
+          content:
+            application/json:
+              schema: { $ref: '../contract/schemas/parse-meal-response.schema.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { description: 'Odmowa modelu: { error: "odmowa", kategoria, message }.' }
+        '429': { description: 'Limit: error = limit-zapytan | limit-kwoty | limit-serwera | zajety (+ retryAfter).' }
+        '501': { $ref: '#/components/responses/NotImplemented' }
+        '502': { description: Błąd dostawcy albo niepoprawna propozycja modelu. }
+        '503': { description: 'error = nieskonfigurowany | wylaczony | klucz | przeciazenie | polaczenie | czas.' }
+
+  # ---- 2.2.0: łącznik MCP (agent M) – trasy tylko przy MCP_ENABLED=1 i FIT_PUBLIC_URL ----
+  /mcp:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'MCP Streamable HTTP (bezstanowo): JSON-RPC → JSON (initialize, ping, tools/list, tools/call); powiadomienie → 202.'
+      description: |
+        Bez ważnego tokenu `hfm_…` → 401 z `WWW-Authenticate: Bearer realm="OpenFIT", resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp", scope="fit:read fit:write"`
+        (pusta treść). Origin spoza FIT → 403. Nieobsługiwane `MCP-Protocol-Version` → 400.
+      security: [{ lacznik: ['fit:read'] }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: 'Odpowiedź JSON-RPC.', content: { application/json: { schema: { type: object } } } }
+        '202': { description: 'Przyjęto powiadomienie/odpowiedź.' }
+        '400': { description: 'Zła wersja protokołu albo JSON.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 'Origin niedozwolony.' }
+        '429': { $ref: '#/components/responses/TooMany' }
+    get:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Bez strumienia SSE: 401 bez tokenu, z tokenem 405 (Allow: POST).'
+      security: [{ lacznik: [] }]
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '405': { description: 'Tylko POST.' }
+    delete:
+      tags: [lacznik]
+      x-agent: M
+      summary: 'Brak sesji MCP do usunięcia: 401 bez tokenu, z tokenem 405.'
+      security: [{ lacznik: [] }]
+      responses:
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '405': { description: 'Tylko POST.' }
+
+  /.well-known/oauth-protected-resource:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 9728 – dokument zasobu: { resource: <issuer>/mcp, authorization_servers: [<issuer>], scopes_supported }.'
+      security: []
+      responses:
+        '200': { description: Dokument zasobu., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-protected-resource/mcp:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 9728 – dokument zasobu: { resource: <issuer>/mcp, authorization_servers: [<issuer>], scopes_supported }.'
+      security: []
+      responses:
+        '200': { description: Dokument zasobu., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-protected-resource/{prefix}/mcp:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'Jak wyżej, adres z wstawioną podścieżką (/.well-known/oauth-protected-resource/fit/mcp); inny prefiks → 404.'
+      security: []
+      parameters: [{ name: prefix, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Dokument zasobu., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 8414 – metadane serwera autoryzacji (PKCE S256, DCR, CIMD, iss w odpowiedzi, offline_access).'
+      security: []
+      responses:
+        '200': { description: Metadane., content: { application/json: { schema: { type: object } } } }
+  /.well-known/oauth-authorization-server/{prefix}:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'Jak wyżej, adres z wstawioną podścieżką (/.well-known/oauth-authorization-server/fit); inny prefiks → 404.'
+      security: []
+      parameters: [{ name: prefix, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Metadane., content: { application/json: { schema: { type: object } } } }
+  /.well-known/openid-configuration:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 8414 – metadane serwera autoryzacji (PKCE S256, DCR, CIMD, iss w odpowiedzi, offline_access).'
+      security: []
+      responses:
+        '200': { description: Metadane., content: { application/json: { schema: { type: object } } } }
+  /.well-known/openid-configuration/{prefix}:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'Jak wyżej, pod nazwą OpenID z wstawioną podścieżką; inny prefiks → 404.'
+      security: []
+      parameters: [{ name: prefix, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Metadane., content: { application/json: { schema: { type: object } } } }
+
+  /api/oauth/register:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 7591 – rejestracja klienta publicznego (redirect_uris https albo http na localhost; 1–5).'
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [redirect_uris] } } } }
+      responses:
+        '201': { description: 'client_id (hfc_…), token_endpoint_auth_method none.', content: { application/json: { schema: { type: object } } } }
+        '400': { description: invalid_redirect_uri / invalid_client_metadata. }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /api/oauth/authorize:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'Start logowania: klient (DCR albo CIMD), redirect_uri, PKCE S256, resource → 302 na ekran zgody <issuer>/polacz.html?r=<id>.'
+      security: []
+      responses:
+        '302': { description: 'Ekran zgody albo adres powrotu z error + iss + state.' }
+        '400': { description: 'Nieznany klient / adres powrotu (bez przekierowania).' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /api/oauth/token:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'authorization_code (+code_verifier) i refresh_token (rotacja). application/x-www-form-urlencoded (JSON też).'
+      security: []
+      requestBody: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object } } } }
+      responses:
+        '200': { description: '{ access_token hfm_…, token_type Bearer, expires_in, scope, refresh_token? hfr_… }', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'invalid_grant / invalid_target / unsupported_grant_type (RFC 6749).' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /api/oauth/revoke:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      x-public: true
+      summary: 'RFC 7009 – odwołanie tokenu dostępu albo odświeżania (kończy połączenie). Zawsze 200.'
+      security: []
+      responses:
+        '200': { description: Przyjęto. }
+
+  /api/oauth/requests/{id}:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      summary: 'Ekran zgody: { id, klient, asystent (claude|chatgpt|other), adresPowrotu, petlaZwrotna, zakresy, zapis, dni, dniWybor, wygasa, konto }.'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Prośba., content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: 'wygasla' }
+  /api/oauth/requests/{id}/approve:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      summary: 'Zgoda konta z sesji: { zapis: bool (domyślnie true), dni: 30|90|365 } → { redirect } (adres powrotu z code, state, iss).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: '{ redirect }', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'wygasla' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/oauth/requests/{id}/deny:
+    post:
+      tags: [lacznik]
+      x-agent: M
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      summary: 'Odmowa → { redirect } (error=access_denied, state, iss).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: '{ redirect }', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'wygasla' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/connectors:
+    get:
+      tags: [lacznik]
+      x-agent: M
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      summary: 'Ekran „Połącz z Claude / ChatGPT”: { adres, polaczenia: [{ id, asystent, klient, adresPowrotu, zapis, utworzono, ostatnio, wygasa }], uzycie }.'
+      responses:
+        '200': { description: Połączenia konta., content: { application/json: { schema: { type: object } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [lacznik]
+      x-agent: M
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      summary: 'Odłącz wszystkich asystentów tego konta.'
+      responses:
+        '204': { description: Odłączono. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/connectors/{id}:
+    delete:
+      tags: [lacznik]
+      x-agent: M
+      security: [{ sesja: [] }, { sesjaBearer: [] }]
+      summary: 'Odłącz jedno połączenie (tylko własne; cudze → 404).'
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: Odłączono. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: brak }

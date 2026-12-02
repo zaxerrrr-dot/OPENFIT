@@ -1,0 +1,905 @@
+{
+ "opis": "Nagrane odpowiedzi atrapy Claude (kształt Messages API). Dane zmyślone. {{ref:fraza}} = ref pierwszego wyniku tej frazy.",
+ "scenarios": [
+  {
+   "name": "kurczak-ziemniaki",
+   "text": "zjadłem 100 g kurczaka, 20 g ziemniaków",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 60,
+      "output_tokens": 220,
+      "cache_creation_input_tokens": 2200,
+      "cache_read_input_tokens": 0
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_k1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "piers z kurczaka"
+       }
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_k2",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "ziemniaki gotowane"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 850,
+      "output_tokens": 330,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_k3",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "kurczak",
+          "ilosc": 100,
+          "jednostka": "g",
+          "gramy": 100,
+          "ref": "{{ref:piers z kurczaka}}",
+          "szacunek_na100": null,
+          "pewnosc": "wysoka",
+          "internet": null
+         },
+         {
+          "opis": "ziemniaki",
+          "ilosc": 20,
+          "jednostka": "g",
+          "gramy": 20,
+          "ref": "{{ref:ziemniaki gotowane}}",
+          "szacunek_na100": null,
+          "pewnosc": "wysoka",
+          "internet": null
+         }
+        ],
+        "uwagi": "Przyjąłem pierś z kurczaka i ziemniaki gotowane."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "jajka-chleb",
+   "text": "na obiad 2 jajka i kromkę chleba",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 60,
+      "output_tokens": 220,
+      "cache_creation_input_tokens": 2200,
+      "cache_read_input_tokens": 0
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_j1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "jajko kurze"
+       }
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_j2",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "chleb zytni"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 850,
+      "output_tokens": 330,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_j3",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": "obiad",
+        "pozycje": [
+         {
+          "opis": "2 jajka",
+          "ilosc": 2,
+          "jednostka": "szt",
+          "gramy": 110,
+          "ref": "{{ref:jajko kurze}}",
+          "szacunek_na100": null,
+          "pewnosc": "wysoka",
+          "internet": null
+         },
+         {
+          "opis": "kromka chleba",
+          "ilosc": 1,
+          "jednostka": "kromka",
+          "gramy": 35,
+          "ref": "{{ref:chleb zytni}}",
+          "szacunek_na100": null,
+          "pewnosc": "srednia",
+          "internet": null
+         }
+        ],
+        "uwagi": "Rodzaj chleba nie był podany – przyjąłem żytni."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "brak-w-bazie",
+   "text": "kawałek sernika babci",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 60,
+      "output_tokens": 220,
+      "cache_creation_input_tokens": 2200,
+      "cache_read_input_tokens": 0
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_s1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "sernik"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 850,
+      "output_tokens": 330,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_s2",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "kawałek sernika",
+          "ilosc": 1,
+          "jednostka": "porcja",
+          "gramy": 120,
+          "ref": null,
+          "szacunek_na100": {
+           "kcal": 290,
+           "b": 7,
+           "t": 17,
+           "w": 27
+          },
+          "pewnosc": "niska",
+          "internet": null
+         }
+        ],
+        "uwagi": "Sernika nie ma w bazie – wartości to szacunek dla typowego sernika, porcja ok. 120 g."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "odmowa",
+   "text": "[test] odmowa",
+   "responses": [
+    {
+     "stop_reason": "refusal",
+     "stop_details": {
+      "type": "refusal",
+      "category": "general_harms",
+      "explanation": "Nagrana odmowa do testu."
+     },
+     "usage": {
+      "input_tokens": 40,
+      "output_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": []
+    }
+   ]
+  },
+  {
+   "name": "nie-posilek",
+   "text": "co jadłem wczoraj?",
+   "responses": [
+    {
+     "stop_reason": "end_turn",
+     "usage": {
+      "input_tokens": 45,
+      "output_tokens": 60,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "text",
+       "text": "Nie mam dostępu do dziennika."
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 90,
+      "output_tokens": 80,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_n1",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [],
+        "uwagi": "Asystent tylko zapisuje posiłki – napisz, co zjadłeś."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "naprawa",
+   "text": "pół awokado",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 60,
+      "output_tokens": 220,
+      "cache_creation_input_tokens": 2200,
+      "cache_read_input_tokens": 0
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_a1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "awokado"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 850,
+      "output_tokens": 330,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_a2",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "pół awokado",
+          "ilosc": 0.5,
+          "jednostka": "szt",
+          "gramy": 70,
+          "ref": "p99",
+          "szacunek_na100": null,
+          "pewnosc": "wysoka",
+          "internet": null
+         }
+        ],
+        "uwagi": null
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 850,
+      "output_tokens": 330,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_a3",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "pół awokado",
+          "ilosc": 0.5,
+          "jednostka": "szt",
+          "gramy": 70,
+          "ref": "{{ref:awokado}}",
+          "szacunek_na100": null,
+          "pewnosc": "srednia",
+          "internet": null
+         }
+        ],
+        "uwagi": "Połowa średniego awokado to ok. 70 g miąższu."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sniadanie-zlozone",
+   "text": "na śniadanie owsianka z 50 g płatków owsianych na 200 ml mleka i banan",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 60,
+      "output_tokens": 220,
+      "cache_creation_input_tokens": 2200,
+      "cache_read_input_tokens": 0
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_o1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "platki owsiane"
+       }
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_o2",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "mleko 2%"
+       }
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_o3",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "banan"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 850,
+      "output_tokens": 330,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2200
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_o4",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": "sniadanie",
+        "pozycje": [
+         {
+          "opis": "płatki owsiane",
+          "ilosc": 50,
+          "jednostka": "g",
+          "gramy": 50,
+          "ref": "{{ref:platki owsiane}}",
+          "szacunek_na100": null,
+          "pewnosc": "wysoka",
+          "internet": null
+         },
+         {
+          "opis": "mleko",
+          "ilosc": 200,
+          "jednostka": "ml",
+          "gramy": 200,
+          "ref": "{{ref:mleko 2%}}",
+          "szacunek_na100": null,
+          "pewnosc": "srednia",
+          "internet": null
+         },
+         {
+          "opis": "banan",
+          "ilosc": 1,
+          "jednostka": "szt",
+          "gramy": 120,
+          "ref": "{{ref:banan}}",
+          "szacunek_na100": null,
+          "pewnosc": "srednia",
+          "internet": null
+         }
+        ],
+        "uwagi": "Mleko przyjąłem 2%, banan średni (ok. 120 g bez skórki)."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "internet-baton",
+   "text": "baton Fikcyjny Proteinowy Max 60 g",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 70,
+      "output_tokens": 200,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_w1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "baton fikcyjny proteinowy max"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 4200,
+      "output_tokens": 520,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400,
+      "server_tool_use": {
+       "web_search_requests": 1
+      }
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "server_tool_use",
+       "id": "srvtoolu_w1",
+       "name": "web_search",
+       "input": {
+        "query": "Fikcyjny Proteinowy Max baton wartości odżywcze 100 g"
+       }
+      },
+      {
+       "type": "web_search_tool_result",
+       "tool_use_id": "srvtoolu_w1",
+       "content": [
+        {
+         "type": "web_search_result",
+         "url": "https://www.fikcyjny-producent.example/baton-proteinowy-max",
+         "title": "Baton Proteinowy Max – wartości odżywcze | Fikcyjny Producent",
+         "encrypted_content": "atrapa-zaszyfrowana-tresc-0",
+         "page_age": null
+        },
+        {
+         "type": "web_search_result",
+         "url": "https://forum.example/watek/baton-max",
+         "title": "Forum – ile kalorii ma baton Max?",
+         "encrypted_content": "atrapa-zaszyfrowana-tresc-1",
+         "page_age": null
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Znalazłem wartości na stronie producenta.",
+       "citations": [
+        {
+         "type": "web_search_result_location",
+         "url": "https://www.fikcyjny-producent.example/baton-proteinowy-max",
+         "title": "Baton Proteinowy Max",
+         "cited_text": "…",
+         "encrypted_index": "atrapa"
+        }
+       ]
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_w2",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "baton Fikcyjny Proteinowy Max",
+          "ilosc": 60,
+          "jednostka": "g",
+          "gramy": 60,
+          "ref": null,
+          "szacunek_na100": {
+           "kcal": 372,
+           "b": 33,
+           "t": 13,
+           "w": 31
+          },
+          "pewnosc": "srednia",
+          "internet": {
+           "url": "https://www.fikcyjny-producent.example/baton-proteinowy-max",
+           "tytul": "Baton Proteinowy Max – wartości odżywcze | Fikcyjny Producent"
+          }
+         }
+        ],
+        "uwagi": "Produktu nie było w bazie – wartości ze strony producenta (na 100 g)."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "internet-pause-turn",
+   "text": "kanapka klasyczna z Fikcyjnej Kanapkarni",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 70,
+      "output_tokens": 200,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_p1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "kanapka klasyczna"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "pause_turn",
+     "usage": {
+      "input_tokens": 4200,
+      "output_tokens": 520,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400,
+      "server_tool_use": {
+       "web_search_requests": 1
+      }
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "server_tool_use",
+       "id": "srvtoolu_p1",
+       "name": "web_search",
+       "input": {
+        "query": "Fikcyjna Kanapkarnia kanapka klasyczna kalorie"
+       }
+      },
+      {
+       "type": "web_search_tool_result",
+       "tool_use_id": "srvtoolu_p1",
+       "content": [
+        {
+         "type": "web_search_result",
+         "url": "https://www.fikcyjna-kanapkarnia.example/menu/kanapka-klasyczna",
+         "title": "Kanapka klasyczna – Fikcyjna Kanapkarnia, tabela wartości",
+         "encrypted_content": "atrapa-zaszyfrowana-tresc-0",
+         "page_age": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 4600,
+      "output_tokens": 300,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_p2",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "kanapka klasyczna",
+          "ilosc": 1,
+          "jednostka": "szt",
+          "gramy": 210,
+          "ref": null,
+          "szacunek_na100": {
+           "kcal": 245,
+           "b": 11,
+           "t": 9,
+           "w": 29
+          },
+          "pewnosc": "srednia",
+          "internet": {
+           "url": "https://www.fikcyjna-kanapkarnia.example/menu/kanapka-klasyczna",
+           "tytul": "Kanapka klasyczna – Fikcyjna Kanapkarnia, tabela wartości"
+          }
+         }
+        ],
+        "uwagi": "Wartości z tabeli sieci (kanapka 210 g)."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "internet-zly-url",
+   "text": "skyr Fikcja Nabiał malina 150 g",
+   "responses": [
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 70,
+      "output_tokens": 200,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_s1",
+       "name": "szukaj_produktu",
+       "input": {
+        "zapytanie": "skyr malina"
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 4200,
+      "output_tokens": 520,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400,
+      "server_tool_use": {
+       "web_search_requests": 1
+      }
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "server_tool_use",
+       "id": "srvtoolu_s1",
+       "name": "web_search",
+       "input": {
+        "query": "Fikcja Nabiał skyr malina wartości odżywcze"
+       }
+      },
+      {
+       "type": "web_search_tool_result",
+       "tool_use_id": "srvtoolu_s1",
+       "content": [
+        {
+         "type": "web_search_result",
+         "url": "https://www.fikcja-nabial.example/skyr-malina",
+         "title": "Skyr malina – Fikcja Nabiał",
+         "encrypted_content": "atrapa-zaszyfrowana-tresc-0",
+         "page_age": null
+        }
+       ]
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_s2",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "skyr malina",
+          "ilosc": 150,
+          "jednostka": "g",
+          "gramy": 150,
+          "ref": null,
+          "szacunek_na100": {
+           "kcal": 78,
+           "b": 9,
+           "t": 0.2,
+           "w": 10
+          },
+          "pewnosc": "srednia",
+          "internet": {
+           "url": "https://zmyslony-adres.example/skyr",
+           "tytul": "Skyr"
+          }
+         }
+        ],
+        "uwagi": null
+       }
+      }
+     ]
+    },
+    {
+     "stop_reason": "tool_use",
+     "usage": {
+      "input_tokens": 4600,
+      "output_tokens": 300,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2400
+     },
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "",
+       "signature": "atrapa"
+      },
+      {
+       "type": "tool_use",
+       "id": "toolu_s3",
+       "name": "zaproponuj_wpisy",
+       "input": {
+        "posilek": null,
+        "pozycje": [
+         {
+          "opis": "skyr malina",
+          "ilosc": 150,
+          "jednostka": "g",
+          "gramy": 150,
+          "ref": null,
+          "szacunek_na100": {
+           "kcal": 78,
+           "b": 9,
+           "t": 0.2,
+           "w": 10
+          },
+          "pewnosc": "srednia",
+          "internet": {
+           "url": "https://www.fikcja-nabial.example/skyr-malina",
+           "tytul": "Skyr malina – Fikcja Nabiał"
+          }
+         }
+        ],
+        "uwagi": "Wartości ze strony producenta."
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

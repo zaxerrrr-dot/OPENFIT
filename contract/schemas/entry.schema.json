@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "entry.schema.json",
+  "title": "Wpis dziennika (z migawką wartości)",
+  "type": "object",
+  "required": [
+    "id",
+    "_ts"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "not": {
+      "properties": {
+        "deleted": {
+          "const": true
+        }
+      },
+      "required": [
+        "deleted"
+      ]
+    }
+  },
+  "then": {
+    "required": [
+      "id",
+      "_ts",
+      "date",
+      "meal",
+      "name",
+      "qty",
+      "unit",
+      "grams",
+      "wartosci"
+    ]
+  },
+  "properties": {
+    "id": {
+      "$ref": "stamped.schema.json#/properties/id"
+    },
+    "_ts": {
+      "$ref": "stamped.schema.json#/properties/_ts"
+    },
+    "deleted": {
+      "type": "boolean"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "meal": {
+      "enum": [
+        "sniadanie",
+        "drugie_sniadanie",
+        "obiad",
+        "podwieczorek",
+        "kolacja",
+        "przekaska"
+      ]
+    },
+    "src": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "źródło produktu: id źródła z rejestru, 'wlasne', 'przepis', 'ai' (szacunek AI), 'internet' (asystent – web_search, adres w zrodloUrl) albo null"
+    },
+    "productId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "qty": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "unit": {
+      "enum": [
+        "g",
+        "ml",
+        "porcja",
+        "szt"
+      ]
+    },
+    "portion": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "nazwa porcji, gdy unit = porcja/szt"
+    },
+    "grams": {
+      "type": "number",
+      "minimum": 0,
+      "description": "ilość przeliczona na g/ml"
+    },
+    "na100": {
+      "$ref": "nutrients.schema.json",
+      "description": "migawka wartości na 100 g w chwili wpisu"
+    },
+    "wartosci": {
+      "$ref": "nutrients.schema.json",
+      "description": "migawka wartości dla tego wpisu (grams)"
+    },
+    "szacunek": {
+      "type": "boolean",
+      "description": "true = wartości szacunkowe (AI bez dopasowania)"
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "zrodloUrl": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 2000,
+      "description": "adres strony, gdy wartości pochodzą z internetu (asystent, web_search)"
+    }
+  }
+}

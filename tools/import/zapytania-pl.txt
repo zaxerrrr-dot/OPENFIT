@@ -1,0 +1,43 @@
+# 40 typowych polskich zapytań (plan 9.2 B) – kryterium: sensowny pierwszy wynik.
+# Format: zapytanie | wyrażenie regularne, które musi pasować do znormalizowanej nazwy PIERWSZEGO wyniku
+# (małe litery, bez ogonków, ł→l). Sprawdza: node tools/import/pomiar.mjs
+ser żółty | \bser\b
+jogurt naturalny | jogurt.*natural
+kurczak pierś | (kurczak|kurczecia|kurczaka|kurcz).*(piers|filet)|(piers|filet).*kurcz
+bulka | \bbul(ka|ki|eczka)
+zurek | \bzur(ek|ku)\b
+mleko | \bmleko\b
+masło | \bmaslo\b
+jajko | \bjaj(ko|ka|o)\b
+chleb żytni | chleb.*zytni
+chleb pszenny | chleb.*pszenn
+ryż biały | \bryz\b.*bial|bial.*\bryz\b
+ryż gotowany | \bryz\b.*gotow
+ziemniaki | ziemniak
+makaron | makaron
+banan | \bbanan
+jabłko | jablk
+pomidor | pomidor
+ogórek | ogor
+twaróg | twarog
+serek wiejski | serek.*wiejsk
+śmietana | smietan
+płatki owsiane | platki.*owsian
+oliwa z oliwek | oliwa
+olej rzepakowy | olej.*rzepak
+szynka | szynk
+kiełbasa | kielbas
+parówki | parow
+schab | schab
+wołowina mielona | wolow.*miel|miel.*wolow
+łosoś | losos
+tuńczyk | tunczyk
+kasza gryczana | kasza.*grycz
+awokado | awokado
+masło orzechowe | maslo.*orzech
+czekolada gorzka | czekolad.*gorzk
+miód | \bmiod\b
+cukier | \bcukier\b
+pierogi ruskie | pierog.*rusk
+coca cola | coca.*cola
+piwo | \bpiwo\b

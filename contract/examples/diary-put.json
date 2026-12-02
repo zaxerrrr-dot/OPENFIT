@@ -1,0 +1,7 @@
+{ "items": [
+  { "id": "e-k3j9x2", "_ts": 1764662400000, "date": "2026-12-02", "meal": "sniadanie", "src": "wlasne", "productId": "c-owsianka",
+    "name": "Owsianka domowa", "qty": 250, "unit": "g", "grams": 250,
+    "na100": { "kcal": 110, "bialko": 4, "tluszcz": 2.5, "wegle": 18 },
+    "wartosci": { "kcal": 275, "bialko": 10, "tluszcz": 6.25, "wegle": 45 } },
+  { "id": "e-old", "_ts": 1764666000000, "deleted": true }
+] }

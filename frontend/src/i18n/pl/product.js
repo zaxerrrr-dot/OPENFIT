@@ -1,0 +1,26 @@
+// Wiersz produktu, arkusz ilości, szybkie kcal, skaner kodów.
+export default {
+  'row.quickAria': 'Dodaj {name}, {amount}', 'row.added': 'dodane',
+  'saved': 'Zapisane', 'deleted': 'Usunięte', 'deleteEntry': 'Usuń wpis', 'addKcal': 'Dodaj · {kcal} kcal',
+  'quick.editTitle': 'Edytuj szybkie kcal',
+  'quick.intro': 'Gdy znasz same kalorie – np. z karty w restauracji – wpisz je bez szukania produktu.',
+  'quick.energyAria': 'Energia w kcal', 'quick.name': 'Nazwa (opcjonalnie)', 'quick.namePh': 'Np. obiad na mieście', 'quick.macros': 'Makro (opcjonalnie)',
+  'quick.fromMacros': 'Energia policzona z makro: {kcal} kcal. Wpisz własną, jeśli znasz dokładną.',
+  'quick.macrosOnly': 'Wpisz samo makro, a energia policzy się sama.',
+  'quick.use': 'Użyj {kcal}', 'quick.mismatch': 'Z makro wychodzi około {est} kcal, a wpisane jest {kcal}.',
+  'title.edit': 'Edytuj wpis', 'title.pick': 'Ile do przepisu?', 'title.add': 'Dodaj produkt',
+  'fav.remove': 'Usuń z ulubionych', 'fav.add': 'Dodaj do ulubionych', 'fav.added': 'Dodane do ulubionych', 'fav.removed': 'Usunięte z ulubionych',
+  'addIngredient': 'Dodaj składnik',
+  'web': 'Z internetu', 'webFrom': 'Z internetu: {host}',
+  'pending': 'Ten wpis czeka na uzupełnienie – kod zeskanowany bez sieci. Wartości pojawią się po połączeniu.',
+  'amount': 'Ilość', 'unit': 'Jednostka', 'quickAmounts': 'Szybki wybór ilości',
+  'allValues': 'Wszystkie wartości', 'value': 'Wartość', 'noData': 'brak danych',
+  'scan.photoNoCode': 'Na zdjęciu nie widać kodu. Spróbuj z bliska, przy dobrym świetle.', 'scan.photoError': 'Nie udało się odczytać zdjęcia.',
+  'scan.title': 'Skanuj kod kreskowy',
+  'scan.denied': 'Nie mamy dostępu do aparatu. Zezwól na aparat w ustawieniach przeglądarki albo wpisz kod poniżej.',
+  'scan.noCamera': 'Tu nie ma aparatu. Wpisz kod z opakowania albo wybierz zdjęcie kodu.',
+  'scan.preview': 'Podgląd aparatu', 'scan.torch': 'Latarka', 'scan.hint': 'Ustaw kod w ramce – zeskanuje się sam',
+  'scan.manual': 'Albo wpisz kod z opakowania', 'scan.manualPh': 'np. 5900000000015', 'scan.search': 'Szukaj',
+  'scan.badCheck': 'Ten kod ma błędną cyfrę kontrolną – sprawdź go jeszcze raz.', 'scan.pickPhoto': 'Wybierz zdjęcie kodu',
+  'scan.slow': 'Kod się nie czyta? Zrób mu zdjęcie z bliska, przy dobrym świetle.', 'scan.takePhoto': 'Zrób zdjęcie kodu'
+}

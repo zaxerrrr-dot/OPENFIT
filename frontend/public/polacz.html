@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Połącz asystenta – OpenFIT</title>
+  <link rel="stylesheet" href="polacz.css">
+  <script src="polacz.js" defer></script>
+</head>
+<body>
+  <!-- Teksty: słownik pl/en w polacz.js (atrybut data-t = klucz); polski poniżej to treść zapasowa, gdy skrypt nie ruszy. -->
+  <!-- Ekran zgody OAuth łącznika MCP (agent M, wersja minimalna – agent C może zastąpić go ekranem w PWA;
+       trasy API zostają te same: GET /api/oauth/requests/{id}, POST …/approve, POST …/deny). -->
+  <main class="karta" aria-live="polite">
+    <h1>OpenFIT</h1>
+    <p id="ladowanie" data-t="loading">Wczytywanie…</p>
+
+    <section id="logowanie" hidden>
+      <h2 data-t="loginTitle">Zaloguj się, aby połączyć asystenta</h2>
+      <form id="formularz-logowania">
+        <label><span data-t="identifier">Nazwa konta lub e-mail</span> <input name="identifier" autocomplete="username" required></label>
+        <label><span data-t="password">Hasło</span> <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" data-t="signIn">Zaloguj się</button>
+      </form>
+      <p class="drobne"><span data-t="passkey1">Logujesz się kluczem dostępu?</span> <a id="link-aplikacja" target="_blank" rel="noopener" data-t="passkey2">Otwórz aplikację w nowej karcie</a><span data-t="passkey3">,
+        zaloguj się i wróć tutaj – potem</span> <button type="button" id="odswiez" class="link" data-t="passkey4">odśwież</button>.</p>
+    </section>
+
+    <section id="zgoda" hidden>
+      <h2 id="tytul-zgody"></h2>
+      <p><span data-t="account">Konto OpenFIT:</span> <strong id="konto"></strong></p>
+      <p><span data-t="returnTo">Po zgodzie wrócisz do:</span> <strong id="adres-powrotu"></strong></p>
+      <p id="ostrzezenie-petla" class="ostrzezenie" data-t="loopback" hidden>Uwaga: ten adres to program na Twoim komputerze. Zgódź się tylko,
+        jeśli sam(a) właśnie podłączasz np. Claude Code.</p>
+      <h3 data-t="canTitle">Asystent będzie mógł</h3>
+      <ul>
+        <li data-t="can1">wyszukiwać produkty w bazie OpenFIT (kilka wyników na zapytanie, z dziennym limitem),</li>
+        <li data-t="can2">czytać Twój dziennik, cele, własne produkty i przepisy,</li>
+        <li id="punkt-zapis" data-t="can3">dodawać, poprawiać i usuwać wpisy w dzienniku oraz dodawać własne produkty.</li>
+      </ul>
+      <p class="drobne" data-t="cannot">Nie zobaczy: hasła, innych kont ani ustawień konta. Kalorie liczy OpenFIT, nie asystent.
+        Połączenie odłączysz w aplikacji: Więcej → Połącz z Claude / ChatGPT.</p>
+      <label class="wiersz" id="wiersz-zapis"><input type="checkbox" id="zapis" checked> <span data-t="allowWrite">Pozwól zapisywać w dzienniku</span></label>
+      <label class="wiersz"><span data-t="validFor">Połączenie ważne</span> <select id="dni"></select></label>
+      <div class="przyciski">
+        <button type="button" id="zezwol" data-t="allow">Zezwól</button>
+        <button type="button" id="odmow" class="drugorzedny" data-t="deny">Odmów</button>
+      </div>
+    </section>
+
+    <p id="blad" class="blad" role="alert" hidden></p>
+  </main>
+</body>
+</html>

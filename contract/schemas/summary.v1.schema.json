@@ -1,0 +1,18 @@
+{ "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "summary.v1.schema.json", "title": "opennutrition.summary.v1 (Habcore FIT → Habcore Gym)",
+  "description": "WYŁĄCZNIE liczby na dzień. additionalProperties:false wszędzie – żadnych posiłków, nazw produktów, id źródeł.",
+  "type": "object", "required": ["schema", "days"], "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "opennutrition.summary.v1" },
+    "days": { "type": "array", "maxItems": 400, "items": { "type": "object", "required": ["date", "energy", "protein", "carbohydrate", "fat", "complete"], "additionalProperties": false,
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "energy": { "type": ["number", "null"] }, "protein": { "type": ["number", "null"] }, "carbohydrate": { "type": ["number", "null"] }, "fat": { "type": ["number", "null"] },
+        "complete": { "type": "boolean" },
+        "targets": { "type": "object", "additionalProperties": false, "properties": { "energy": { "type": ["number", "null"] }, "protein": { "type": ["number", "null"] } } },
+        "proteinMeals": { "type": "integer", "minimum": 0, "maximum": 12 },
+        "fibre": { "type": ["number", "null"] } } } },
+    "fasting": { "type": "object", "additionalProperties": false, "required": ["enabled"],
+      "properties": { "enabled": { "type": "boolean" }, "goalHours": { "type": "number" }, "startedAt": { "type": ["string", "null"] },
+        "last": { "type": "object", "additionalProperties": false, "properties": { "start": { "type": "string" }, "end": { "type": "string" } } },
+        "window": { "type": "object", "additionalProperties": false, "properties": { "opensAt": { "type": "string" }, "closesAt": { "type": "string" } } } } }
+  } }
