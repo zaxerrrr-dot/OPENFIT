@@ -66,8 +66,8 @@ popularne (OFF `unique_scans_n`) → kompletne**, więc `rowid` rośnie wraz ze 
 2. Z każdego źródła do 300 kandydatów: `MATCH '"tok1"* "tok2"*' ORDER BY rowid LIMIT 300` – czyli najpopularniejsze
    dopasowania bez liczenia bm25 dla setek tysięcy trafień (dlatego p95 < 100 ms także na pełnym OFF).
 3. Ocena: **jakość dopasowania × mnożnik grupy** (szczegóły niżej, „Ranking: grupy”). Jakość = trafność tekstowa
-   (dokładne słowo > prefiks słowa > prefiks rdzenia; premia, gdy nazwa zaczyna się od pierwszego słowa zapytania,
-   i za zgodną kolejność; kara za długie nazwy) × kompletność × popularność (log) × mały priorytet źródła
+   (dokładne słowo 1,0 > prefiks słowa 0,8 > prefiks rdzenia 0,7; premia, gdy nazwa zaczyna się od pierwszego słowa
+   zapytania – dokładnie +0,3, prefiksem +0,25 – więc „Banan” wyraźnie przed „Banane”/„Bananen”; i za zgodną kolejność; kara za długie nazwy) × kompletność × popularność (log) × mały priorytet źródła
    (`wagaPriorytetu` 0,1 – rozstrzyga tylko w obrębie grupy, np. źródło krajowe przed polskim OFF).
 4. Deduplikacja w locie: po znormalizowanym EAN (UPC-A 12 → EAN-13, GTIN-14 z zerem → EAN-13) – wygrywa wyższy
    priorytet źródła; bez kodu: (nazwa_norm, marka_norm) + kcal ±5%. Przegrani → `inneZrodla`.
@@ -115,6 +115,20 @@ popularne (OFF `unique_scans_n`) → kompletne**, więc `rowid` rośnie wraz ze 
   dopasowany polski (np. tylko marka „Ketchupowo”) **nie** spada nad dobrze dopasowane z grupy 3. Grupa 4 jest
   ×0,7 – dokładna nazwa generyczna (1,3 × 0,7 × 1,25 ≈ 1,1) i tak spada pod dobre polskie, a nad słabe z grupy 3.
 - Produkty używane przez konto (licznik `usage`: ostatnie/ulubione) +10 – nad resztą, pod własnymi.
+
+#### Rynek użytkownika (język) i źródła wielorynkowe
+
+- **Język użytkownika** = nagłówek `Accept-Language` żądania (interfejs wysyła w nim swój język) → ustawienie konta
+  `jezyk` (asystent, MCP – bez nagłówka) → `jezykDomyslny` (`pl`). `ranking.grupy.rynkiJezyka[język]` = rynki, których
+  produkty trafiają do grupy 2: **pl → `["pl"]`** (najpierw polskie), **en → `[]`** – bez preferencji kraju:
+  nikt nie dostaje mnożnika grupy 2, decyduje trafność (dokładne słowo), kompletność i popularność; generyczne nadal ×0,7.
+- **Rynek produktu**: kolumna `rynek` pliku źródła (opcjonalna; np. własne źródło z produktami z kilku krajów –
+  wtedy warto zapisać wiersze rynku polskiego przed pozostałymi, bo kandydaci FTS to pierwsze 300 wg `rowid`),
+  inaczej `pl` dla źródeł `polskieZawsze` i polskiego OFF (kolumna `pl` / EAN 590), inaczej nieznany.
+- Produkt ze **znanego innego rynku** (przy niepustej preferencji) → grupa 3 i dodatkowo × `mnoznikObcy` 0,8 – pod
+  produktami o nieznanym kraju. Nie jest ukrywany: zapytanie w jego języku („banane”) i skaner po EAN nadal go znajdują.
+- Kontrola: `node tools/import/ranking-kontrola.mjs --jezyk pl|en --zapytania banan,jablko,…` (grupa 2 = polskie,
+  także wg kolumny `rynek`).
 - Duplikaty bez zmian: ten sam EAN w źródle krajowym i OFF → jeden wynik ze źródła krajowego (wyższy priorytet), OFF w `inneZrodla`.
 - Ustawienia: `api/config/priorytety.json` → `ranking.grupy` (listy źródeł, prefiksy EAN, mnożniki, progi, premie);
   nadpisanie bez przebudowy obrazu – `/var/lib/openfit/zrodla/priorytety.json`.

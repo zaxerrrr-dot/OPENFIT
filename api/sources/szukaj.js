@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { normalizuj, normalizujEan, tokenyZapytania, odleglosc } from './normalizuj.js';
 import { openFtsFile } from './fts-zrodlo.js';
 import { OffCache } from './off-cache.js';
+import { userLang } from '../lib/i18n.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const PLIK_PRIORYTETOW = path.join(HERE, '..', 'config', 'priorytety.json');
@@ -26,8 +27,8 @@ const prioUlamek = (p, skala) => Math.min(1, Math.max(0, p / (skala || 1000)));
 
 /**
  * Trafność tekstowa 0..~1.6: każde słowo zapytania dopasowane do słowa nazwy
- * (dokładnie 1.0 / prefiks całego słowa 0.85 / prefiks rdzenia 0.7 / tylko marka albo środek 0.35),
- * premia, gdy nazwa zaczyna się od pierwszego słowa zapytania i gdy kolejność słów się zgadza,
+ * (dokładnie 1.0 / prefiks całego słowa 0.8 / prefiks rdzenia 0.7 / tylko marka albo środek 0.35),
+ * premia, gdy nazwa zaczyna się od pierwszego słowa zapytania (dokładnie 0.3, prefiksem 0.25) i gdy kolejność słów się zgadza,
  * kara za długie nazwy (dużo słów spoza zapytania).
  */
 export function trafnosc(tokeny, nazwaNorm, markaNorm = '') {
@@ -44,7 +45,7 @@ export function trafnosc(tokeny, nazwaNorm, markaNorm = '') {
       const w = slowa[i];
       let s = 0;
       if (w === t.slowo) s = 1;
-      else if (w.startsWith(t.slowo)) s = 0.85;
+      else if (w.startsWith(t.slowo)) s = 0.8;
       else if (w.startsWith(t.rdzen)) s = 0.7;
       if (s > best) { best = s; poz = i; }
       if (best === 1) break;
@@ -56,7 +57,9 @@ export function trafnosc(tokeny, nazwaNorm, markaNorm = '') {
     suma += best;
   }
   let wynik = suma / tokeny.length;
-  if (slowa[0] && (slowa[0] === tokeny[0].slowo || slowa[0].startsWith(tokeny[0].rdzen))) wynik += 0.3;
+  // dokładne słowo wyraźnie przed dłuższym słowem z tym samym początkiem („banan” przed „banane”, „bananen”)
+  if (slowa[0] === tokeny[0].slowo) wynik += 0.3;
+  else if (slowa[0] && slowa[0].startsWith(tokeny[0].rdzen)) wynik += 0.25;
   if (tokeny.length > 1) wynik += 0.1 * (kolejnosc / tokeny.length);
   const nadmiar = Math.max(0, slowa.length - tokeny.length);
   wynik /= 1 + 0.06 * nadmiar;
@@ -91,28 +94,53 @@ export const GRUPY_DOMYSLNE = Object.freeze({
   progTrafnosciPelny: 0.7,
   premiaWlasne: 100,
   premiaUzyc: 10,
+  // Rynek użytkownika: język (nagłówek Accept-Language z interfejsu → ustawienie konta → jezykDomyslny) wskazuje
+  // rynki, których produkty idą do grupy 2. Pusta lista = bez preferencji kraju (nikt nie dostaje mnożnika grupy 2).
+  rynkiJezyka: { pl: ['pl'], en: [] },
+  jezykDomyslny: 'pl',
+  // produkt ze znanego INNEGO rynku (np. katalog zagraniczny źródła wielorynkowego), gdy użytkownik ma preferencję
+  mnoznikObcy: 0.8,
 });
 
 /**
- * Grupa produktu: 1 własne; 2 polskie – źródła z listy polskieZawsze albo OFF oznaczony jako polski przy imporcie (kraj sprzedaży
- * Polska / polski sklep / miejsce zakupu – kolumna `pl`) albo z kodem GS1 Polska (590…); 3 pozostałe OFF
- * i źródła nieznane; 4 generyczne (USDA, CIQUAL). Kolumna `pl` USDA/CIQUAL znaczy „polska nazwa” – nie grupa 2.
+ * Rynek produktu (kraj/język): `_rynek` ze źródła wielorynkowego (kolumna rynek), inaczej „pl” dla źródeł
+ * polskieZawsze oraz OFF oznaczonego jako polski (kolumna pl albo EAN 590…), inaczej null (nieznany).
  */
-export function grupaProduktu(p, ustawienia = null) {
-  return grupaZ(p, ustawienia ? { ...GRUPY_DOMYSLNE, ...ustawienia } : GRUPY_DOMYSLNE);
+export function rynekProduktu(p, g = GRUPY_DOMYSLNE) {
+  if (p._rynek) return p._rynek;
+  if (g.polskieZawsze.includes(p.src)) return 'pl';
+  if (g.polskieGdyPL.includes(p.src)) {
+    if (p._pl) return 'pl';
+    const ean = p.ean ? String(p.ean) : '';
+    return ean && g.prefiksyEanPL.some((x) => ean.startsWith(x)) ? 'pl' : null;
+  }
+  return null;
 }
 
-/** j.w., z pełnymi (już scalonymi) ustawieniami – bez kopiowania obiektu dla każdego kandydata. */
-function grupaZ(p, g) {
+/** Rynki preferowane dla języka (rynkiJezyka; nieznany język → jak jezykDomyslny). */
+export function rynkiDlaJezyka(jezyk, g = GRUPY_DOMYSLNE) {
+  const m = g.rynkiJezyka || {};
+  if (jezyk && Array.isArray(m[jezyk])) return m[jezyk];
+  return Array.isArray(m[g.jezykDomyslny]) ? m[g.jezykDomyslny] : ['pl'];
+}
+
+/**
+ * Grupa produktu: 1 własne; 2 z rynku użytkownika – dla języka polskiego: źródła polskieZawsze (rynek pl) albo OFF
+ * oznaczony jako polski przy imporcie (kraj sprzedaży Polska / polski sklep / miejsce zakupu – kolumna `pl`) albo
+ * z kodem GS1 Polska (590…); 3 pozostałe (OFF, inne rynki, źródła nieznane); 4 generyczne (USDA, CIQUAL).
+ * Kolumna `pl` USDA/CIQUAL znaczy „polska nazwa” – nie grupa 2. `jezyk` – język użytkownika (domyślnie jezykDomyslny).
+ */
+export function grupaProduktu(p, ustawienia = null, jezyk = null) {
+  const g = ustawienia ? { ...GRUPY_DOMYSLNE, ...ustawienia } : GRUPY_DOMYSLNE;
+  return grupaZ(p, g, rynkiDlaJezyka(jezyk, g));
+}
+
+/** j.w., z pełnymi (już scalonymi) ustawieniami i listą rynków – bez kopiowania obiektu dla każdego kandydata. */
+function grupaZ(p, g, rynki) {
   if (g.wlasne.includes(p.src)) return 1;
-  if (g.polskieZawsze.includes(p.src)) return 2;
-  if (g.polskieGdyPL.includes(p.src)) {
-    if (p._pl) return 2;
-    const ean = p.ean ? String(p.ean) : '';
-    return ean && g.prefiksyEanPL.some((x) => ean.startsWith(x)) ? 2 : 3;
-  }
   if (g.generyczne.includes(p.src)) return 4;
-  return 3;
+  const r = rynekProduktu(p, g);
+  return r && rynki.includes(r) ? 2 : 3;
 }
 
 export class Wyszukiwarka {
@@ -124,8 +152,9 @@ export class Wyszukiwarka {
    * @param {Function} [o.uzycia] (src, id, userId) → liczba użyć konta (ostatnie/ulubione liczone per konto)
    * @param {object} [o.offCache] OffCache (kod spoza bazy → API OFF)
    */
-  constructor({ registry = null, zrodla = [], konf = wczytajKonfiguracje(), uzycia = null, offCache = null }) {
+  constructor({ registry = null, zrodla = [], konf = wczytajKonfiguracje(), uzycia = null, offCache = null, jezykKonta = null }) {
     this.registry = registry;
+    this.jezykKonta = jezykKonta; // (userId) → 'pl' | 'en' | null – ustawienie konta, gdy żądanie nie podało języka
     this.konf = konf;
     this.uzycia = uzycia;
     this.offCache = offCache;
@@ -142,8 +171,15 @@ export class Wyszukiwarka {
 
   p(src) { return this.prio?.get(src) ?? priorytet(this.konf, src); }
 
-  /** Grupa wyniku (1 własne, 2 polskie: źródła polskieZawsze + polskie OFF, 3 pozostałe OFF i inne, 4 generyczne USDA/CIQUAL). */
-  grupa(p) { return grupaZ(p, this.ustawieniaGrup()); }
+  /** Grupa wyniku (1 własne, 2 rynek użytkownika: źródła polskieZawsze + polskie OFF, 3 pozostałe, 4 generyczne USDA/CIQUAL). */
+  grupa(p, rynki = this.rynki(null, null)) { return grupaZ(p, this.ustawieniaGrup(), rynki); }
+
+  /** Rynki preferowane: język żądania (Accept-Language z interfejsu) → język konta → jezykDomyslny. */
+  rynki(jezyk, viewer) {
+    let j = jezyk || null;
+    if (!j && viewer?.id != null && this.jezykKonta) { try { j = this.jezykKonta(viewer.id); } catch { j = null; } }
+    return rynkiDlaJezyka(j, this.ustawieniaGrup());
+  }
 
   /** Ustawienia grup scalone z domyślnymi – liczone raz na zmianę konfiguracji (konf przeładowywany w locie). */
   ustawieniaGrup() {
@@ -158,7 +194,7 @@ export class Wyszukiwarka {
    * 0,4 żaden (liniowo pomiędzy), więc słabo dopasowany polski produkt nie wyprzedzi dokładnej nazwy z grupy 3.
    * Grupa 1 (własne) +100 – zawsze na górze; produkty używane przez konto (ostatnie/ulubione) +10 – nad resztą.
    */
-  ocena(p, tokeny, userId = null) {
+  ocena(p, tokeny, userId = null, rynki = this.rynki(null, null)) {
     const r = this.konf.ranking || {};
     const g = this.ustawieniaGrup();
     const prio = prioUlamek(this.p(p.src), r.skalaPriorytetu);
@@ -167,12 +203,16 @@ export class Wyszukiwarka {
     s *= 1 - (r.wagaPriorytetu ?? 0.1) * (1 - prio);
     s *= 1 - (r.wagaKompletnosci ?? 0.3) * (1 - (p.kompletnosc ?? 0.6));
     s *= 1 + (r.wagaPopularnosci ?? 0.08) * Math.log10(1 + (p.popularnosc || 0));
-    const grupa = grupaZ(p, g);
+    const grupa = grupaZ(p, g, rynki);
     if (grupa === 2) {
       const lo = g.progTrafnosciMin, hi = g.progTrafnosciPelny;
       const udzial = hi > lo ? Math.min(1, Math.max(0, (tekst - lo) / (hi - lo))) : (tekst >= hi ? 1 : 0);
       s *= 1 + (g.mnoznik2 - 1) * udzial;
-    } else if (grupa === 3) s *= g.mnoznik3;
+    } else if (grupa === 3) {
+      s *= g.mnoznik3;
+      // znany inny rynek (np. katalog zagraniczny) – pod produktami o nieznanym kraju, gdy użytkownik ma rynek
+      if (rynki.length && rynekProduktu(p, g)) s *= g.mnoznikObcy ?? 1;
+    }
     else if (grupa === 4) {
       s *= g.mnoznik4;
       if (p._pl) s *= r.premiaPolska ?? 1.25; // generyczne: polska nazwa (słownik B) przed nieprzetłumaczoną
@@ -195,20 +235,21 @@ export class Wyszukiwarka {
    * słowo jest zamieniane i szukamy jeszcze raz. Poprawka wygrywa tylko wtedy, gdy daje więcej wyników.
    * `poprawione` = zapytanie po poprawce (znormalizowane).
    */
-  async szukaj(q, { limit = 20, viewer = null } = {}) {
+  async szukaj(q, { limit = 20, viewer = null, jezyk = null } = {}) {
     const tokeny = tokenyZapytania(q);
     if (!tokeny.length) return { items: [] };
     const zrodla = await this.zrodla(viewer);
-    const items = this.szukajTokeny(tokeny, q, zrodla, limit, viewer);
+    const rynki = this.rynki(jezyk, viewer);
+    const items = this.szukajTokeny(tokeny, q, zrodla, limit, viewer, rynki);
     if (items.length >= Math.min(8, limit) || (this.konf.ranking?.literowki ?? true) === false) return { items };
     const poprawione = this.poprawTokeny(tokeny, zrodla);
     if (!poprawione) return { items };
     const tekst = poprawione.map((t) => t.slowo).join(' ');
-    const lepsze = this.szukajTokeny(poprawione, tekst, zrodla, limit, viewer);
+    const lepsze = this.szukajTokeny(poprawione, tekst, zrodla, limit, viewer, rynki);
     return lepsze.length > items.length ? { items: lepsze, poprawione: tekst } : { items };
   }
 
-  szukajTokeny(tokeny, q, zrodla, limit, viewer) {
+  szukajTokeny(tokeny, q, zrodla, limit, viewer, rynki = this.rynki(null, viewer)) {
     const kand = (this.konf.ranking || {}).kandydaciNaZrodlo ?? 300;
     const wszystkie = [];
     for (const z of zrodla) {
@@ -217,7 +258,7 @@ export class Wyszukiwarka {
       try { wyn = z.search(z.tokeny ? tokeny : q, { limit: kand, viewer, userId: viewer?.id }); } catch { wyn = []; }
       if (!Array.isArray(wyn)) wyn = [];
       for (const p of wyn) {
-        p._ocena = this.ocena(p, tokeny, viewer?.id);
+        p._ocena = this.ocena(p, tokeny, viewer?.id, rynki);
         wszystkie.push(p);
       }
     }
@@ -323,7 +364,7 @@ export class Wyszukiwarka {
   }
 
   /** Kod kreskowy: źródła lokalne wg priorytetu, potem pamięć podręczna OFF / jedno zapytanie do API OFF. */
-  async byBarcode(ean, { viewer = null } = {}) {
+  async byBarcode(ean, { viewer = null, jezyk = null } = {}) {
     const k = normalizujEan(ean);
     if (!k) return null;
     const trafienia = [];
@@ -333,7 +374,8 @@ export class Wyszukiwarka {
       if (p) trafienia.push(p);
     }
     // kilka trafień: kolejność grup rankingu (własne, polskie, reszta OFF, generyczne), w grupie – priorytet źródła
-    trafienia.sort((a, b) => this.grupa(a) - this.grupa(b) || this.p(b.src) - this.p(a.src));
+    const rynki = this.rynki(jezyk, viewer);
+    trafienia.sort((a, b) => this.grupa(a, rynki) - this.grupa(b, rynki) || this.p(b.src) - this.p(a.src));
     let zwyciezca = trafienia[0] || null;
     const inne = trafienia.slice(1).map((p) => ({ src: p.src, id: p.id }));
     if (!zwyciezca && this.offCache) zwyciezca = await this.offCache.pobierz(k);
@@ -411,7 +453,8 @@ export function utworzWyszukiwarke({ registry, db = null, sourcesDir = null, dat
       });
     },
   };
-  const w = new Wyszukiwarka({ registry: zrodlaRejestru, konf, uzycia, offCache });
+  const jezykKonta = db ? (userId) => userLang(db, userId) : null;
+  const w = new Wyszukiwarka({ registry: zrodlaRejestru, konf, uzycia, offCache, jezykKonta });
   return {
     search: (q, o) => w.search(q, o),
     szukaj: (q, o) => w.szukaj(q, o),

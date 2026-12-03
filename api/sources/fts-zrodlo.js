@@ -15,6 +15,7 @@ function kopia(p) {
   Object.defineProperty(k, '_nazwaNorm', { value: p._nazwaNorm, enumerable: false });
   Object.defineProperty(k, '_markaNorm', { value: p._markaNorm, enumerable: false });
   Object.defineProperty(k, '_pl', { value: p._pl, enumerable: false });
+  Object.defineProperty(k, '_rynek', { value: p._rynek, enumerable: false });
   return k;
 }
 
@@ -28,7 +29,8 @@ export function openFtsFile(file, src, { kandydaci = 300, cacheMb = 32, pamiec =
   } catch { /* plik bez FTS5 albo bez fts5vocab – po prostu bez poprawek */ }
   db.exec(`PRAGMA query_only = 1; PRAGMA cache_size = -${Math.round(cacheMb * 1024)}; PRAGMA mmap_size = 0;`);
   const kolumny = new Set(db.prepare('PRAGMA table_info(products)').all().map((c) => c.name));
-  const kolPl = kolumny.has('pl') ? ', p.pl AS pl' : ', 0 AS pl';
+  // rynek (opcjonalna kolumna źródeł wielorynkowych): kraj/język katalogu produktu, np. „pl”, „de”
+  const kolPl = (kolumny.has('pl') ? ', p.pl AS pl' : ', 0 AS pl') + (kolumny.has('rynek') ? ', p.rynek AS rynek' : ', NULL AS rynek');
   const qFts = db.prepare(`SELECT ${KOL}${kolPl} FROM products p
     WHERE p.rowid IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ? ORDER BY rowid LIMIT ?) ORDER BY p.rowid`);
   const qEan = db.prepare(`SELECT ${KOL}${kolPl} FROM products p WHERE p.ean = ? ORDER BY p.rowid LIMIT 1`);
@@ -44,6 +46,7 @@ export function openFtsFile(file, src, { kandydaci = 300, cacheMb = 32, pamiec =
     Object.defineProperty(p, '_nazwaNorm', { value: r.name_norm || '', enumerable: false });
     Object.defineProperty(p, '_markaNorm', { value: r.brand_norm || '', enumerable: false });
     Object.defineProperty(p, '_pl', { value: r.pl === 1, enumerable: false });
+    Object.defineProperty(p, '_rynek', { value: r.rynek || null, enumerable: false });
     return p;
   };
 

@@ -15,7 +15,7 @@ import { openDiary } from './lib/db.js';
 import { createAuth, publicUser } from './lib/auth.js';
 import { createCollections, COLLECTIONS } from './lib/collections.js';
 import { send, readJson, HttpError, ISO_DATE } from './lib/http.js';
-import { reqLang } from './lib/i18n.js';
+import { reqLang, headerLang } from './lib/i18n.js';
 import { APP_NAME } from './lib/app.js';
 import { createMailer } from './lib/mail.js';
 import { createRegistry } from './sources/registry.js';
@@ -249,11 +249,12 @@ export async function createApp(config, { now = Date.now, log = (...a) => consol
       if (!q.trim()) throw new HttpError(400, 'brak-q', 'Podaj zapytanie.');
       const limit = Math.min(50, Math.max(1, Number(query.get('limit')) || 20));
       // { items, poprawione? } – `poprawione` (2.3.0) = zapytanie po poprawieniu literówki, gdy pierwotne nic nie dało
-      return wyszukiwarka.szukaj(q, { limit, viewer: viewer(session) });
+      // jezyk: Accept-Language interfejsu (pl → produkty polskie pierwsze, en → bez preferencji kraju); brak → konto
+      return wyszukiwarka.szukaj(q, { limit, viewer: viewer(session), jezyk: headerLang(req.headers?.['accept-language']) });
     } },
     'GET /api/barcode/{ean}': { async handler(req, res, { params, session }) {
       if (!normalizeEan(params.ean)) throw new HttpError(400, 'zly-kod', 'Niepoprawny kod kreskowy.');
-      const p = await wyszukiwarka.byBarcode(params.ean, { viewer: viewer(session) });
+      const p = await wyszukiwarka.byBarcode(params.ean, { viewer: viewer(session), jezyk: headerLang(req.headers?.['accept-language']) });
       if (!p) throw new HttpError(404, 'brak', 'Nie znaleziono.');
       return p;
     } },

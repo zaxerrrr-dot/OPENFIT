@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openFtsFile } from '../sources/fts-zrodlo.js';
-import { Wyszukiwarka, trafnosc, wczytajKonfiguracje, grupaProduktu } from '../sources/szukaj.js';
+import { Wyszukiwarka, trafnosc, wczytajKonfiguracje, grupaProduktu, rynekProduktu } from '../sources/szukaj.js';
 import { normalizujEan, tokenyZapytania, zapytanieFts, eanPoprawny } from '../sources/normalizuj.js';
 import { OffCache, mapujProduktOff } from '../sources/off-cache.js';
 import { sprawdz } from '../sources/filtry.js';
@@ -23,15 +23,15 @@ function zrodlo(id, wiersze) {
   db.exec(`CREATE TABLE products (rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, nazwa TEXT NOT NULL, marka TEXT, ean TEXT,
       jednostka TEXT NOT NULL DEFAULT 'g', kcal REAL, bialko REAL, tluszcz REAL, wegle REAL, blonnik REAL, cukry REAL, nasycone REAL, sol REAL,
       porcje TEXT, kompletnosc REAL NOT NULL DEFAULT 0, popularnosc REAL NOT NULL DEFAULT 0, name_norm TEXT NOT NULL, brand_norm TEXT,
-      pl INTEGER NOT NULL DEFAULT 0, nazwa_oryg TEXT, ilosc TEXT, kategoria TEXT, alkohol REAL);
+      pl INTEGER NOT NULL DEFAULT 0, nazwa_oryg TEXT, ilosc TEXT, kategoria TEXT, alkohol REAL, rynek TEXT);
     CREATE INDEX products_ean ON products (ean) WHERE ean IS NOT NULL;
     CREATE VIRTUAL TABLE products_fts USING fts5(name_norm, brand_norm, content='products', content_rowid='rowid',
       tokenize='unicode61 remove_diacritics 2', prefix='2 3');`);
-  const ins = db.prepare(`INSERT INTO products (id, nazwa, marka, ean, kcal, bialko, tluszcz, wegle, porcje, kompletnosc, popularnosc, name_norm, brand_norm, pl)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const ins = db.prepare(`INSERT INTO products (id, nazwa, marka, ean, kcal, bialko, tluszcz, wegle, porcje, kompletnosc, popularnosc, name_norm, brand_norm, pl, rynek)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   for (const w of wiersze) {
     ins.run(w.id, w.nazwa, w.marka ?? null, w.ean ?? null, w.kcal, w.b ?? 1, w.t ?? 1, w.w ?? 1, '[]', w.k ?? 0.8, w.pop ?? 0,
-      normalizeName(w.nazwa), w.marka ? normalizeName(w.marka) : null, w.pl ?? 0);
+      normalizeName(w.nazwa), w.marka ? normalizeName(w.marka) : null, w.pl ?? 0, w.rynek ?? null);
   }
   db.exec("INSERT INTO products_fts(products_fts) VALUES('rebuild')");
   db.close();
@@ -257,4 +257,54 @@ test('literówki: „jogrt”, „jogutr”, „kurczka” → poprawione zapyta
   assert.deepEqual(await w.szukaj('xqzwv'), { items: [] });
   // search() (asystent, łącznik) korzysta z tej samej poprawki
   assert.ok((await w.search('jogrt')).length > 0);
+});
+
+// ---------------------------------------------------------------- rynek użytkownika (język) i źródła wielorynkowe
+test('rynek: grupa zależy od języka użytkownika; znany obcy rynek pod nieznanym', () => {
+  assert.equal(rynekProduktu({ src: 'x', _rynek: 'de' }), 'de');
+  assert.equal(rynekProduktu({ src: 'off', ean: '5901234123457' }), 'pl');
+  assert.equal(rynekProduktu({ src: 'off', ean: '4001234123457' }), null);
+  assert.equal(grupaProduktu({ src: 'x', _rynek: 'de' }), 3);               // domyślnie (pl): obcy rynek = grupa 3
+  assert.equal(grupaProduktu({ src: 'x', _rynek: 'pl' }, null, 'pl'), 2);
+  assert.equal(grupaProduktu({ src: 'off', _pl: true }, null, 'en'), 3);    // en: bez preferencji kraju
+  assert.equal(grupaProduktu({ src: 'x', _rynek: 'de' }, { rynkiJezyka: { de: ['de'] } }, 'de'), 2); // konfigurowalne
+  assert.equal(grupaProduktu({ src: 'usda', _pl: true }, null, 'en'), 4);
+});
+
+test('trafność: dokładne słowo wyraźnie przed dłuższym słowem z tym samym początkiem', () => {
+  const tk = tokenyZapytania('banan');
+  assert.ok(trafnosc(tk, 'banan') > 1.15 * trafnosc(tk, 'banane'));
+  assert.ok(trafnosc(tk, 'banan luz') > trafnosc(tk, 'bananen suss samtig'));
+});
+
+const wielo = openFtsFile(zrodlo('wielorynkowe', [
+  // zagraniczne zweryfikowane (popularne) – w pliku nawet przed polskimi
+  { id: 'd1', nazwa: 'Banane', kcal: 89, pop: 50, k: 1, rynek: 'de' },
+  { id: 'd2', nazwa: 'Bananen süß & samtig', kcal: 90, pop: 50, k: 1, rynek: 'de' },
+  { id: 'd3', nazwa: 'Bananenkompott', kcal: 70, pop: 50, k: 1, rynek: 'de' },
+  { id: 'p1', nazwa: 'Banan', kcal: 89, pop: 0, k: 0.8, pl: 1, rynek: 'pl' },
+  { id: 'p2', nazwa: 'Banany suszone', kcal: 350, pop: 0, k: 0.8, pl: 1, rynek: 'pl' },
+]), 'wielorynkowe');
+const offB = openFtsFile(zrodlo('off-banan', [
+  { id: '5900000000086', ean: '5900000000086', nazwa: 'Chipsy bananowe', kcal: 520, pl: 1, pop: 3 },
+  { id: '4000000000097', ean: '4000000000097', nazwa: 'Banana chips', kcal: 515, pl: 0, pop: 40 },
+]), 'off');
+const zrodlaB = [{ id: 'wielorynkowe', priorytet: 900, ...wielo }, { id: 'off', priorytet: konf.off, ...offB }];
+
+test('rynek: konto pl – polskie produkty pierwsze, zagraniczne niżej (nie znikają); en – dokładne słowo pierwsze', async () => {
+  const jezykKonta = (id) => (id === 'kontoEn' ? 'en' : id === 'kontoPl' ? 'pl' : null);
+  const w = new Wyszukiwarka({ zrodla: zrodlaB, konf, jezykKonta });
+  const pl = (await w.search('banan', { limit: 20, jezyk: 'pl' })).map((p) => p.id);
+  assert.equal(pl[0], 'p1', 'dokładne polskie „Banan” na górze');
+  for (const d of ['d1', 'd2', 'd3']) {
+    assert.ok(pl.includes(d), 'zagraniczne nadal w wynikach');
+    for (const x of ['p1', 'p2', '5900000000086']) assert.ok(pl.indexOf(x) < pl.indexOf(d), `${x} przed ${d}`);
+  }
+  // bez nagłówka – język konta
+  assert.deepEqual((await w.search('banan', { limit: 20, viewer: { id: 'kontoPl' } })).map((p) => p.id), pl);
+  const en = (await w.search('banan', { limit: 20, viewer: { id: 'kontoEn' } })).map((p) => p.id);
+  assert.equal(en[0], 'p1', 'en: dokładne słowo przed „Banane” mimo popularności');
+  assert.ok(en.indexOf('d1') < en.indexOf('5900000000086'), 'en: bez premii za kraj');
+  // nagłówek ma pierwszeństwo przed kontem
+  assert.deepEqual((await w.search('banan', { limit: 20, viewer: { id: 'kontoEn' }, jezyk: 'pl' })).map((p) => p.id), pl);
 });

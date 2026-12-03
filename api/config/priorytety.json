@@ -40,7 +40,16 @@
       "progTrafnosciMin": 0.4,
       "progTrafnosciPelny": 0.7,
       "premiaWlasne": 100,
-      "premiaUzyc": 10
+      "premiaUzyc": 10,
+      "_opisRynki": "Rynek użytkownika: język żądania (Accept-Language interfejsu) → ustawienie konta „jezyk” → jezykDomyslny. rynkiJezyka[język] = rynki, których produkty idą do grupy 2 (pusta lista = bez preferencji kraju). Rynek produktu: kolumna rynek źródła wielorynkowego (np. własne źródło z katalogami kilku krajów), inaczej pl dla polskieZawsze i polskiego OFF. Znany inny rynek przy niepustej preferencji: grupa 3 × mnoznikObcy.",
+      "rynkiJezyka": {
+        "pl": [
+          "pl"
+        ],
+        "en": []
+      },
+      "jezykDomyslny": "pl",
+      "mnoznikObcy": 0.8
     },
     "_opisPremiaPolska": "premiaPolska działa już tylko w grupie 4 (USDA/CIQUAL z polską nazwą przed nieprzetłumaczonymi); polskość produktów sklepowych to grupa 2."
   },
